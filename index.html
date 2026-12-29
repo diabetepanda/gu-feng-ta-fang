@@ -1,0 +1,1770 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>古風塔防（未定名）</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{color-scheme:light;}
+  html,body{margin:0;padding:0;background:#e9dfc9;color:#2b2620;font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;min-height:100%;}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button{font-family:inherit;cursor:pointer;min-height:36px;}
+  #app{max-width:1360px;margin:0 auto;padding:10px;}
+  header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:linear-gradient(180deg,#f6efdc,#efe3c8);border:1px solid #b8a67f;border-radius:10px;padding:8px 12px;box-shadow:0 2px 8px rgba(60,45,20,.15);}
+  .stat{font-size:17px;font-weight:700;letter-spacing:.05em;}
+  .stat small{font-weight:400;color:#6d5f45;font-size:13px;}
+  .gateChip{display:inline-block;border:1px solid #a08c5f;border-radius:999px;padding:2px 10px;margin-left:6px;background:#fbf6e8;font-size:14px;}
+  .gateChip b{color:#9c2b1e;}
+  #saveNote{font-size:12px;color:#8a7a58;min-width:64px;text-align:right;}
+  main{display:flex;gap:10px;margin-top:10px;align-items:flex-start;}
+  #boardWrap{position:relative;flex:1 1 auto;min-width:0;background:#f3ead3;border:1px solid #b8a67f;border-radius:10px;overflow:hidden;box-shadow:0 3px 12px rgba(60,45,20,.18);}
+  canvas{display:block;width:100%;height:auto;background:#f3ead3;}
+  aside{flex:0 0 308px;background:linear-gradient(180deg,#f8f1de,#f1e6cb);border:1px solid #b8a67f;border-radius:10px;padding:10px;box-shadow:0 2px 8px rgba(60,45,20,.15);}
+  aside h3{margin:10px 0 6px;font-size:15px;letter-spacing:.2em;color:#57492e;border-bottom:1px solid #cbb98d;padding-bottom:3px;}
+  aside h3:first-child{margin-top:0;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}
+  .buildBtn{background:#fdf9ec;border:1px solid #b3a075;border-radius:8px;padding:5px 2px;font-size:14px;line-height:1.25;color:#2b2620;}
+  .buildBtn small{display:block;font-size:11px;color:#8a6d2f;}
+  .buildBtn:hover{border-color:#9c2b1e;}
+  .buildBtn.sel{background:#9c2b1e;color:#fdf6e3;border-color:#7c1f14;}
+  .buildBtn.sel small{color:#f3d9a4;}
+  .buildBtn:disabled{opacity:.42;cursor:not-allowed;}
+  #infoBox{background:#fdf9ec;border:1px dashed #b3a075;border-radius:8px;padding:8px;font-size:13.5px;line-height:1.55;min-height:58px;white-space:pre-line;}
+  .actBtn{background:#fdf9ec;border:1px solid #8a7a58;border-radius:8px;padding:6px 8px;font-size:14px;width:100%;}
+  .actBtn:hover{border-color:#9c2b1e;color:#9c2b1e;}
+  .actBtn:disabled{opacity:.42;cursor:not-allowed;}
+  .rowBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;}
+  #startBtn{width:100%;margin-top:12px;background:#9c2b1e;color:#fdf6e3;border:1px solid #7c1f14;border-radius:10px;font-size:21px;letter-spacing:.5em;padding:12px 0 12px .5em;font-weight:700;}
+  #startBtn:hover{background:#b03424;}
+  #repairAllBtn{width:100%;margin-top:12px;background:#3d5a2e;color:#fdf6e3;border:1px solid #2c4220;border-radius:10px;font-size:17px;letter-spacing:.18em;padding:11px 6px;font-weight:700;}
+  #repairAllBtn:hover:not(:disabled){background:#4a6b39;}
+  #repairAllBtn:disabled{opacity:.42;cursor:not-allowed;}
+  #skipBtn{width:100%;margin-top:12px;background:#2e4a5a;color:#fdf6e3;border:1px solid #1f3442;border-radius:10px;font-size:19px;letter-spacing:.35em;text-indent:.35em;padding:12px 0;font-weight:700;}
+  #skipBtn:hover:not(:disabled){background:#3a5c70;}
+  #skipBtn:disabled{opacity:.42;cursor:not-allowed;}
+  .speedRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+  .speedRow button{background:#fdf9ec;border:1px solid #8a7a58;border-radius:8px;font-size:15px;padding:7px 0;}
+  .speedRow button.sel{background:#2e4a5a;color:#f3ead3;border-color:#2e4a5a;}
+  #preview{font-size:13.5px;line-height:1.7;background:#fdf9ec;border:1px dashed #b3a075;border-radius:8px;padding:8px;white-space:pre-line;}
+  #preview .mainTag{color:#9c2b1e;font-weight:700;}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(243,234,211,.88);z-index:5;text-align:center;padding:20px;}
+  .overlay.hidden{display:none;}
+  .overlay .seal{width:74px;height:74px;border:3px solid #9c2b1e;color:#9c2b1e;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;transform:rotate(-4deg);background:rgba(253,249,236,.7);margin-bottom:18px;}
+  .overlay h2{margin:0 0 14px;font-size:30px;letter-spacing:.35em;text-indent:.35em;color:#3a3125;}
+  .overlay p{margin:4px 0;font-size:16px;line-height:1.8;white-space:pre-line;}
+  .menuBtn{width:220px;margin:6px 0;background:#fdf9ec;border:1.5px solid #57492e;border-radius:10px;font-size:20px;letter-spacing:.45em;text-indent:.45em;padding:11px 0;font-weight:700;color:#2b2620;}
+  .menuBtn:hover:not(:disabled){background:#9c2b1e;color:#fdf6e3;border-color:#7c1f14;}
+  .menuBtn:disabled{opacity:.38;cursor:not-allowed;}
+  .settleTable{font-size:17px;line-height:2;background:rgba(253,249,236,.9);border:1px solid #b3a075;border-radius:10px;padding:12px 30px;margin-bottom:14px;white-space:pre-line;text-align:left;}
+  @media (max-width:900px){
+    main{flex-direction:column;}
+    aside{flex:1 1 auto;width:100%;}
+    .stat{font-size:15px;}
+    .overlay h2{font-size:23px;}
+    .menuBtn{width:190px;font-size:18px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topBar">
+    <div class="stat" id="waveStat">—</div>
+    <div class="stat" id="fundStat">軍餉 —</div>
+    <div id="gateStat"></div>
+    <div id="saveNote"></div>
+  </header>
+  <main>
+    <div id="boardWrap">
+      <canvas id="cv" width="1020" height="575"></canvas>
+      <div class="overlay" id="menuOv">
+        <div class="seal">守</div>
+        <button class="menuBtn" id="continueBtn">繼續</button>
+        <button class="menuBtn" id="newBtn">新局</button>
+        <button class="menuBtn" id="quitBtn">離開</button>
+      </div>
+      <div class="overlay hidden" id="quitOv">
+        <div class="seal">歸</div>
+        <p>進度已存檔。</p>
+        <button class="menuBtn" id="quitBackBtn">回主選單</button>
+      </div>
+      <div class="overlay hidden" id="pauseOv">
+        <h2>暫停</h2>
+        <div class="speedRow" style="width:280px;margin-bottom:12px;">
+          <button data-speed="1" class="pSpeed">1 倍</button>
+          <button data-speed="2" class="pSpeed">2 倍</button>
+          <button data-speed="3" class="pSpeed">3 倍</button>
+          <button id="pauseResumeBtn" style="background:#2e4a5a;color:#f3ead3;">繼續</button>
+        </div>
+        <button class="menuBtn" id="pauseMenuBtn">回主選單</button>
+      </div>
+      <div class="overlay hidden" id="settleOv">
+        <h2 id="settleTitle">結算</h2>
+        <div class="settleTable" id="settleBody"></div>
+        <button class="menuBtn" id="settleBtn">下一波佈陣</button>
+      </div>
+      <div class="overlay hidden" id="defeatOv">
+        <div class="seal">陷</div>
+        <h2>城門失守</h2>
+        <p id="defeatBody"></p>
+        <button class="menuBtn" id="retryBtn">本波佈陣重來</button>
+      </div>
+    </div>
+    <aside id="panel"></aside>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   數值設定（製作時調整的數值集中在此，之後改這裡即可）
+   ============================================================ */
+const CONFIG = {
+  startFunds: 300,          // 第一波開始前的軍餉
+  gateMaxHp: 30,            // 城門生命（設計固定 30）
+  repairCostPerHp: 4,       // 修復城門：每 1 點生命的軍餉
+  riverTowerSurcharge: 0.5, // 河流上建塔加價比例（+50%）
+  mountainRangeBonus: 2,    // 山地上建塔射程增加（設計固定 +2 格）
+  terrainSlowFactor: 0.55,  // 敵人在山地／河中移動速度倍率
+  waveIncomeBase: 70,       // 每波固定收入 = base + wave * perWave
+  waveIncomePerWave: 10,
+  upgradeCostMul: [0, 0.75, 1.4], // 升二級、三級費用 = 原價 × 此倍率（一至三級維持現行）
+  upgradeStatMul: [1, 1.85, 3.2], // 一、二、三級傷害／生命倍率（邊際每金效率：升二級約新塔 113%、升三級約 96% 再加射程／耐久／省格子）
+  // 升級無上限（四級起延伸公式）：費用倍率每級 ×1.6（升四級 ×2.24、五級 ×3.58、六級 ×5.73…）；
+  // 強度增量每級 ×1.5（增量：二級 +0.85、三級 +1.35、四級 +2.03→總 ×5.23、五級總約 ×8.26、六級約 ×12.82）。
+  // 邊際每金效率隨級數緩降（四級約 90%、五級約 85%）但省格子，後期值得升、不會無限便宜變強。
+  upgradeCostGrowthBeyond: 1.6,        // 四級起，升級費倍率每級乘此數
+  upgradeStatIncrementGrowthBeyond: 1.5, // 四級起，強度增量每級乘此數（以三級增量 1.35 為基準往上）
+  arrowTowerTargetsBase: 3,            // 箭樓一、二級同時射擊目標數
+  arrowTowerTargetsPerLevels: 2,       // 箭樓之後每升此級數 +1 名（三、四級 4 名、五級 5 名、七級 6 名…）
+  sellRefundRatio: 0.5,     // 出售退回比例（設計固定一半）
+  rollLogDistance: 6,       // 滾木滾動格數
+  demolishTime: 6,          // 拆塔兵拆一座塔所需秒數
+  bossAuraRadius: 2,        // 頭目減傷光環範圍（格）
+  bossAuraReduce: 0.3,      // 頭目附近敵人減傷比例
+  stratagemScalePerWave: 0.12, // 計策傷害每波成長比例
+  enemyHpScalePerWave: 0.18,   // 敵人生命每波成長比例
+  enemyHpScaleLate: 0.05,      // 第 15 波後每波額外成長
+  autosaveBattleSec: 30,    // 戰鬥中自動存檔間隔（約 30 秒）
+  // 計策持續時間（秒）
+  fireBurnSec: 4, drumSec: 8, drumAtkBonus: 0.5, waterSlowSec: 6, waterSlowFactor: 0.5,
+  mainRouteHpMul: 1.25,     // 主攻那一路敵人生命倍率（又多又強）
+  towerRepairCostPerHp: 0.25, // 修復塔耐久：每 1 點的軍餉（向上取整）
+  guardHealCostPerHp: 0.25,   // 治療守軍：每 1 點生命的軍餉（向上取整）
+  enemyTowerDpsFactor: 0.3,   // 一般敵人打塔傷害 = 其攻擊 × 此倍率（較低）
+  demolishRange: 2,           // 拆塔兵尋找附近塔的範圍（格）
+  upgradeRangeBonusStartLevel: 3, // 遠程單位（射程>=2）自此級起射程 +1
+  upgradeRangeBonusPerLevels: 3,  // 之後每再升此級數射程再 +1（三級 +1、六級再 +1、九級再 +1…）
+  // 七塔分工（後期每塔有不可替代用途，床弩只在直線縱隊最佳）
+  bedPierceBaseCap: 4,            // 床弩穿透名數上限（一級 4 名）
+  bedPierceCapPerLevels: 2,       // 床弩每升此級數穿透 +1 名（三級 5 名、五級 6 名…）
+  bedPierceFalloff: 0.85,         // 床弩每穿透一名傷害衰減（第 2 名 85%、第 3 名 72%…）
+  arrowFocusBonus: 0.15,          // 弓箭塔連續命中同一目標每疊傷害加成
+  arrowFocusMax: 5,               // 弓箭塔疊加上限（最高 +75%，換目標／無目標重置）
+  crossbowArmorBonus: 1.6,        // 弩塔對重甲兵／攻城器械／頭目傷害倍率（+60%）
+  catapultSplashBase: 1,          // 投石車爆炸半徑（一級 1 格）
+  catapultSplashStep: 0.5,        // 投石車每升 catapultSplashPerLevels 級半徑 +0.5 格
+  catapultSplashPerLevels: 3,
+  catapultSplashCap: 2.5,         // 投石車爆炸半徑上限（格）
+  catapultEdgeFactor: 0.6,        // 投石車爆炸邊緣傷害比例（中心全額、線性衰減到邊緣）
+  fireBurnPctBase: 0.008,         // 火油灼燒：目標最大生命每秒百分比（一級 0.8%）
+  fireBurnPctPerLevel: 0.0015,    // 火油每升一級百分比 +0.15%
+  fireBurnPctCap: 0.03,           // 火油百分比灼燒上限（每秒 3%）
+  fireBurnSec: 4,                 // 火油灼燒持續秒數（可刷新、不可疊加）
+  bossAuraBurnFactor: 0.5,        // 被灼燒敵人受到的頭目光環減傷效果倍率（減半）
+  rollKnockback: 1,               // 滾木擊退格數（頭目／攻城器械不擊退）
+  rollStunSec: 0.8,               // 滾木暈眩秒數
+  rollStunBossSec: 0.3,           // 滾木對頭目／攻城器械暈眩秒數
+  gatehouseCost: 80,              // 關隘費用（蓋在路線上擋敵、不攻擊；升級同公式、只升耐久）
+  gatehouseHp: 700,               // 關隘一級耐久（照強度倍率升級）
+  demolishGatehouseSec: 12,       // 拆塔兵拆關隘：每秒造成其耐久上限的 1/此秒數（滿耐久約 12 秒拆完，升級後更久）
+  siegeGatehouseMul: 2,           // 攻城器械對關隘傷害倍率（其餘敵人用完整攻擊力，不是打塔的 ×0.3）
+  // 擠壓式行軍：敵軍不再單列等距排隊，成群往前擠壓（群傷／計策才施展得開）
+  crowdLaneMax: 17,               // 一般敵人橫向偏移上限（px，路線寬度內左右散開）
+  crowdLaneMaxHeavy: 12,          // 重甲兵橫向偏移上限（體型大、散得窄）
+  crowdLaneMaxSiege: 9,           // 攻城器械橫向偏移上限
+  crowdLaneMaxBoss: 6,            // 頭目橫向偏移上限（體型最大）
+  crowdPileLaneMax: 22,           // 擠在擋路者前方時可溢到兩側的橫向偏移上限（視覺溢到相鄰格，邏輯不越過）
+  crowdSpeedVar: 0.08,            // 個體速度微差 ±8%
+  crowdOverlap: 0.78,             // 軟性推擠期望間距 = 兩者半徑和 × 此值（允許視覺輕微重疊、不彈跳）
+  crowdBlockAttackers: 6,         // 同時圍攻同一守軍／關隘的敵人上限（其餘擠在後面推）
+  crowdTowerAttackers: 4,         // 同時攻擊同一座塔的敵人上限（其餘擠過去，不被一座塔堵死整路）
+  crowdEngageDist: 0.95,          // 距擋路者格此距離（格）內可圍攻
+  crowdPressSpeed: 0.22,          // 前方停住時，後方往前擠的最低速度倍率（貼上去推、不是原地排隊）
+  crowdSurgeSec: 1.2,             // 擋路者倒下後整團前湧的持續秒數
+  crowdSurgeMul: 1.35,            // 前湧速度倍率
+  spawnGroupMain: [4, 6],         // 主攻路每群敵人數（群內間隔短、群間間隔長，潮水一波波壓上）
+  spawnGroupOther: [3, 5],        // 其他路每群敵人數
+  spawnInGroupGapMain: 0.32,      // 主攻路群內出場間隔（秒，±15% 微差）
+  spawnInGroupGapOther: 0.42,     // 其他路群內出場間隔（秒，±15% 微差）
+  spawnGroupGapMain: 2.2,         // 主攻路群與群間隔（秒，±15% 微差）
+  spawnGroupGapOther: 2.9,        // 其他路群與群間隔（秒，±15% 微差）
+  stratagemDensityMin: 3,         // 火攻／落石：效果範圍內至少此名數才開始等密度（不被第一名踩進來浪費）
+  stratagemDensityInstant: 6,     // 火攻／落石：範圍內達此名數立刻發動
+  stratagemDensityWaitSec: 2.4,   // 火攻／落石：密度達標後再等此秒數讓敵人擠進來才發動（有頭目／攻城器械靠近、或密度過峰開始散開則立刻）
+  stratagemDensityWaitPileSec: 4.5, // 火攻／落石：敵人正擠在擋路者前方時等更久，讓下一群併進來一起打
+  fireOilSplashPx: 30,            // 火油濺燃半徑（px）：擠在一起的鄰近敵人一起被點燃（只灼燒、無直接傷害）
+};
+/* 尚未決定項目——暫行做法（待使用者決定，之後改這裡與對應函式即可）：
+   1. 塔替換暫行比照守軍：變新種類第一級；換便宜的退差價一半；
+      受傷依剩餘耐久比例保留；河流格替換時新塔費用含河流加價再算差價。
+   2. 擂鼓暫行：所在單位被賣掉／拆掉／移動時，擂鼓留在原格不跟著移動，
+      發動條件照舊（範圍內有己方單位且敵人接近）。
+   待確認詮釋：(a) 伏兵有生命——經過其相鄰格的敵人不停步、邊走邊攻擊伏兵（伏兵不擋路）；
+   (b) 一般敵人攻擊附近的塔——只打相鄰一格內的塔、傷害低（enemyTowerDpsFactor）。 */
+
+/* 各塔後期定位（避免只剩床弩能用）：床弩穿透有名數上限＋傷害衰減，只在直線縱隊最佳；
+   弓箭塔連射同一目標疊加（打單隻血厚）、弩塔最遠程破甲點殺、投石車範圍清擠成一團、
+   箭樓多目標打分散敵人、火油依生命上限灼燒打坦克／頭目、滾木擊退暈眩控場。
+   費用與耐久不變，舊存檔單位（含高級床弩）直接適用新定位。 */
+const TOWERS = {
+  arrow:     {name:"弓箭塔", ch:"弓", cost:40, range:2, dmg:15, cd:0.45, hp:180, desc:"射速最快・連續命中同一敵人每疊 +"+Math.round(CONFIG.arrowFocusBonus*100)+"%（最多 "+CONFIG.arrowFocusMax+" 疊，換目標重置）・打單隻血厚目標", focusBonus:CONFIG.arrowFocusBonus, focusMax:CONFIG.arrowFocusMax},
+  crossbow:  {name:"弩塔",   ch:"弩", cost:70, range:5, dmg:70, cd:1.7, hp:200,  desc:"射程最遠・對重甲兵／攻城器械／頭目傷害 +"+Math.round((CONFIG.crossbowArmorBonus-1)*100)+"%・遠距離點殺重甲與器械", armorBonus:CONFIG.crossbowArmorBonus},
+  catapult:  {name:"投石車", ch:"石", cost:80, range:3, dmg:55, cd:2.0, hp:220,  desc:"範圍爆炸（半徑隨等級擴大，中心全額、邊緣 "+Math.round(CONFIG.catapultEdgeFactor*100)+"%）・清擠成一團的敵人", splash:1},
+  arrowTower:{name:"箭樓",   ch:"樓", cost:70, range:3, dmg:24, cd:0.8, hp:210,  desc:"同時射擊 "+CONFIG.arrowTowerTargetsBase+" 名敵人（三級 "+(CONFIG.arrowTowerTargetsBase+1)+" 名，之後每兩級 +1）・打分散多目標", targets:3},
+  fireOil:   {name:"火油",   ch:"油", cost:60, range:2, dmg:12, cd:1.0, hp:190,  desc:"灼燒 "+CONFIG.fireBurnSec+" 秒：固定傷害＋目標生命上限每秒 "+(CONFIG.fireBurnPctBase*100)+"% 起（隨等級上升），並濺燃擠在一起的鄰近敵人・專燒坦克／頭目與擠成團的敵軍", burnDps:14, burnSec:CONFIG.fireBurnSec},
+  bedCross:  {name:"床弩",   ch:"床", cost:90, range:4, dmg:110, cd:2.2, hp:240, desc:"穿透直線縱隊（名數有上限、後方傷害逐個衰減）・打排成一列的敵人最佳", pierce:true},
+  rollLog:   {name:"滾木",   ch:"滾", cost:65, range:3, dmg:50, cd:4.0, hp:200,  desc:"沿路線往回滾 "+CONFIG.rollLogDistance+" 格撞擊一串敵人，擊退 "+CONFIG.rollKnockback+" 格並暈眩（頭目／攻城器械不擊退、只暈 "+CONFIG.rollStunBossSec+" 秒）・拖時間、打斷拆塔", log:true},
+};
+const GUARDS = {
+  blade:  {name:"刀盾兵", ch:"刀", cost:50, hp:270, dmg:10, cd:0.8, range:1, desc:"耐打・擋住敵人"},
+  spear:  {name:"長槍兵", ch:"槍", cost:45, hp:185, dmg:15, cd:0.9, range:1, desc:"對重甲兵傷害 ×2.5", antiHeavy:2.5},
+  archer: {name:"弓兵",   ch:"弓", cost:55, hp:135, dmg:17, cd:0.9, range:3, desc:"站在路線上遠射・同樣擋路"},
+};
+const GATEHOUSE = {name:"關隘", ch:"關", cost:CONFIG.gatehouseCost, hp:CONFIG.gatehouseHp, dmg:0, range:0, cd:999,
+  desc:"蓋在路線上擋住所有敵人・不攻擊（敵人須打掉它才能前進）"};
+const STRATAGEMS = {
+  fire:  {name:"火攻", ch:"火", cost:35, desc:"範圍傷害並灼燒 "+CONFIG.fireBurnSec+" 秒（等敵人擠進範圍、數量夠才發動）", dmg:65, burnDps:16},
+  rock:  {name:"落石", ch:"落", cost:30, desc:"範圍一次重擊（等敵人擠進範圍、數量夠才發動）", dmg:100},
+  drum:  {name:"擂鼓", ch:"鼓", cost:30, desc:"周圍兩圈己方攻擊 +"+Math.round(CONFIG.drumAtkBonus*100)+"%・"+CONFIG.drumSec+" 秒（放在塔／守軍上）"},
+  ambush:{name:"伏兵", ch:"伏", cost:40, desc:"路線旁伏擊至本波結束（放在路線旁空地）", dmg:19, cd:0.7, range:2, hp:170},
+  water: {name:"水攻", ch:"水", cost:25, desc:"周圍一圈敵人減速 "+CONFIG.waterSlowSec+" 秒（只能指定河流）"},
+};
+const ENEMIES = {
+  infantry:  {name:"步兵",     ch:"步", hp:55,   speed:0.55, atk:7,  reward:2,  gateDmg:1},
+  fast:      {name:"快兵",     ch:"快", hp:38,   speed:0.95, atk:6,  reward:2,  gateDmg:1},
+  heavy:     {name:"重甲兵",   ch:"重", hp:165,  speed:0.42, atk:14, reward:4,  gateDmg:1},
+  siege:     {name:"攻城器械", ch:"攻", hp:430,  speed:0.28, atk:20, reward:10, gateDmg:3},
+  demolisher:{name:"拆塔兵",   ch:"拆", hp:115,  speed:0.60, atk:0,  reward:6,  gateDmg:1},
+  boss:      {name:"頭目",     ch:"目", hp:1500, speed:0.32, atk:36, reward:35, gateDmg:5},
+};
+
+/* ---------- 地圖 ---------- */
+const COLS=16, ROWS=10, HEX=33;
+const ROUTES=[
+  {name:"北路", gateName:"北門", cells:[[0,1],[1,1],[2,2],[3,2],[4,1],[5,1],[6,2],[7,2],[8,3],[9,3],[10,2],[11,2],[12,3],[13,3],[14,2],[15,2]]},
+  {name:"南路", gateName:"南門", cells:[[0,8],[1,8],[2,7],[3,7],[4,8],[5,8],[6,7],[7,7],[8,6],[9,6],[10,7],[11,7],[12,6],[13,6],[14,7],[15,7]]},
+  {name:"中路", gateName:"中門", cells:[[0,5],[1,5],[2,4],[3,5],[4,5],[5,4],[6,5],[7,5],[8,4],[9,5],[10,5],[11,4],[12,5],[13,5],[14,5],[15,5]]},
+];
+const RIVER=new Set(["8,0","7,1","7,2","8,3","8,4","7,5","8,5","8,6","7,7","7,8","8,9","7,0","8,1"]);
+const MOUNTAIN=new Set(["3,0","4,0","11,0","12,1","13,0","4,1","3,9","4,9","11,9","12,8","10,7","2,6","13,9","5,7","10,2","6,3","9,2"]);
+const key=(c,r)=>c+","+r;
+function terrain(c,r){ if(RIVER.has(key(c,r)))return"river"; if(MOUNTAIN.has(key(c,r)))return"mountain"; return"plain"; }
+const CELL_CENTERS=[];
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)CELL_CENTERS.push({x:58+HEX*Math.sqrt(3)*(c+0.5*(r&1)),y:58+HEX*1.5*r});
+function cellCenter(c,r){ return CELL_CENTERS[r*COLS+c]; } // 快取物件，呼叫端只讀不改
+function toCube(c,r){ const q=c-((r-(r&1))/2); return {q:q,r:r,s:-q-r}; }
+function hexDist(a,b){ const A=toCube(a[0],a[1]),B=toCube(b[0],b[1]); return Math.max(Math.abs(A.q-B.q),Math.abs(A.r-B.r),Math.abs(A.s-B.s)); }
+const NEIGHBOR_CACHE={};
+function neighbors(c,r){
+  const k=key(c,r);
+  if(NEIGHBOR_CACHE[k])return NEIGHBOR_CACHE[k];
+  const out=[]; for(let cc=0;cc<COLS;cc++)for(let rr=0;rr<ROWS;rr++) if(hexDist([c,r],[cc,rr])===1) out.push([cc,rr]);
+  NEIGHBOR_CACHE[k]=out; return out;
+}
+const ROUTE_SLOW=ROUTES.map(rt=>rt.cells.map(cell=>{ const t=terrain(cell[0],cell[1]); return t==="mountain"||t==="river"?CONFIG.terrainSlowFactor:1; }));
+const ROUTE_CELL={}; // "c,r" -> [{route,idx}]
+ROUTES.forEach((rt,ri)=>rt.cells.forEach((cell,idx)=>{ (ROUTE_CELL[key(cell[0],cell[1])]=ROUTE_CELL[key(cell[0],cell[1])]||[]).push({route:ri,idx:idx}); }));
+const GATE_CELL={}; ROUTES.forEach((rt,ri)=>{ const g=rt.cells[rt.cells.length-1]; GATE_CELL[key(g[0],g[1])]=ri; });
+
+/* ---------- 狀態 ---------- */
+/* 存檔鍵固定不帶版本號，之後改版絕不換鍵；舊鍵只作遷移來源讀取。
+   主存檔＋備份鍵＋舊鍵三處同步寫入：任一處損壞或舊版程式讀取都還救得回來。 */
+const SAVE_KEY="gufeng-td-save";
+const SAVE_BACKUP_KEY="gufeng-td-save-backup";
+const LEGACY_SAVE_KEYS=["gufeng-td-save-v1"];
+let forceOverwriteSave=false; // 只有玩家明確按「新局」時才允許覆蓋既有存檔
+let G=null;           // 目前遊戲狀態
+let snapshot=null;    // 本波佈陣開始時的存檔（失守重來用）
+let screen="menu";    // menu | game
+let buildMode=null;   // {kind:'tower'|'guard'|'stratagem', type}
+let selectedId=null;  // 選中的單位 id
+let selectedGate=null;
+let moveMode=false;
+let hoverCell=null;
+let fx=[];            // 特效（不存檔）
+let projectiles=[];
+let bossCache=[];     // 本 tick 頭目清單（減傷光環判定用，不存檔）
+let lastTs=0, autosaveTimer=0;
+let skipping=false;   // 快速模擬進行中（直接看結果／切換界面回來補跑；按鈕鎖定、主迴圈不重複推進）
+let ffIsSkip=false;   // 本次快速模擬是玩家按「直接看結果」（true）還是回界面補跑（false）
+let skipNotice="";    // 快速模擬異常停止時的提示
+let needsDraw=true; // 靜止畫面只畫一次，避免每幀全圖重繪造成內嵌窗格合成黑屏
+
+function activeRoutes(wave){ return wave>=15?3:2; }
+function mainRoute(wave){ return (wave-1)%activeRoutes(wave); }
+function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+/* 擠壓行軍的確定性散布：以敵人 id 雜湊出橫向位置／速度微差，不用 Math.random，
+   正常戰鬥、直接看結果、切換界面補跑用同一套邏輯，結果一致。 */
+function hash01(n){ let x=Math.imul(n|0,2654435761); x^=x>>>15; x=Math.imul(x,2246822519); x^=x>>>13; return (x>>>0)/4294967296; }
+const LANE_UNIT=HEX*Math.sqrt(3); // 一格路線長度（px），橫向偏移換算格距用
+function laneMaxForType(type,pile){
+  if(pile)return type==="boss"?8:type==="siege"?12:type==="heavy"?16:CONFIG.crowdPileLaneMax;
+  return type==="boss"?CONFIG.crowdLaneMaxBoss:type==="siege"?CONFIG.crowdLaneMaxSiege:type==="heavy"?CONFIG.crowdLaneMaxHeavy:CONFIG.crowdLaneMax;
+}
+function radiusCellsForType(type){ return type==="boss"?0.30:type==="siege"?0.26:type==="heavy"?0.23:0.19; }
+function massForType(type){ return type==="boss"?6:type==="siege"?4:type==="heavy"?2.6:type==="demolisher"?1.2:1; } // 體型大推擠權重高，別人繞它
+function pileLaneFor(e){ return (hash01(e.id*5+11)*2-1)*laneMaxForType(e.type,true); } // 擠在擋路者前方時的溢散位置
+
+function waveComposition(wave){
+  const n=activeRoutes(wave), main=mainRoute(wave), comp=[];
+  for(let ri=0;ri<n;ri++){
+    const rnd=mulberry(wave*7919+ri*104729);
+    let count=Math.round((5+wave*1.7)*(ri===main?1.35:0.85));
+    const weights=[["infantry",50]];
+    if(wave>=2)weights.push(["fast",22]);
+    if(wave>=4)weights.push(["heavy",16]);
+    if(wave>=6)weights.push(["siege",7]);
+    if(wave>=8)weights.push(["demolisher",8]);
+    const totalW=weights.reduce((s,w)=>s+w[1],0), list=[];
+    for(let i=0;i<count;i++){ let x=rnd()*totalW, pick="infantry"; for(const w of weights){ x-=w[1]; if(x<=0){pick=w[0];break;} } list.push(pick); }
+    if(wave%5===0 && ri===main){ const bosses=1+Math.floor(wave/30); for(let i=0;i<bosses;i++)list.push("boss"); }
+    comp.push(list);
+  }
+  return comp;
+}
+function hpScale(wave){ return 1+(wave-1)*CONFIG.enemyHpScalePerWave+Math.max(0,wave-15)*CONFIG.enemyHpScaleLate; }
+
+function newGameState(){
+  return { wave:1, funds:CONFIG.startFunds, gates:[CONFIG.gateMaxHp,CONFIG.gateMaxHp,CONFIG.gateMaxHp],
+    phase:"deploy", units:[], stratagems:[], nextId:1,
+    battle:null, speed:1, paused:false, route3Revealed:false, notice:"" };
+}
+function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* ---------- 存檔 ----------
+   原則：鍵名固定、格式變更只補欄位不丟棄、載入先掃描遷移再存檔、
+   主存檔損壞自動從備份回復、非玩家按新局絕不以空新局覆蓋舊檔。 */
+function isNum(x){ return typeof x==="number"&&isFinite(x); }
+function writeSavePayload(payload){
+  const raw=JSON.stringify(payload);
+  let ok=false;
+  [SAVE_KEY,SAVE_BACKUP_KEY].concat(LEGACY_SAVE_KEYS).forEach(k=>{
+    try{ localStorage.setItem(k,raw); ok=true; }catch(e){}
+  });
+  return ok;
+}
+function saveAll(note){
+  if(!G)return;
+  // 防覆蓋保險：目前是全新空局、但儲存區裡有進度更深的舊檔，且不是玩家按新局
+  // （例如載入失敗後誤觸自動存檔），就拒絕寫入，保住舊紀錄。
+  if(!forceOverwriteSave&&G.wave===1&&(!G.units||G.units.length===0)&&G.phase==="deploy"){
+    const existing=scanStoredSaves()[0];
+    if(existing&&(existing.current.wave>1||(existing.current.units||[]).length>0))return;
+  }
+  const ok=writeSavePayload({v:2, savedAt:Date.now(), current:G, snapshot:snapshot});
+  const el=document.getElementById("saveNote");
+  if(el)el.textContent=ok?("已存檔 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})):"存檔失敗（瀏覽器儲存不可用）";
+}
+/* 解析任一歷史格式：{current,snapshot}、{state}、或裸狀態物件；版本號一律忽略不丟棄。 */
+function parseSavePayload(raw,knownKey){
+  if(!raw||typeof raw!=="string")return null;
+  let d; try{ d=JSON.parse(raw); }catch(e){ return null; }
+  if(!d||typeof d!=="object")return null;
+  let current=d.current||d.state||d.game||null;
+  let snap=d.snapshot||d.snap||null;
+  if(!current&&isNum(d.wave))current=d; // 最舊格式：整個物件就是狀態
+  if(!current||typeof current!=="object"||!isNum(current.wave)||current.wave<1)return null;
+  // 掃描未知鍵時要求形狀夠像本遊戲，避免誤認其他資料
+  if(!knownKey&&!(Array.isArray(current.gates)&&Array.isArray(current.units)&&isNum(current.funds)))return null;
+  normalizeState(current);
+  if(snap&&typeof snap==="object"&&isNum(snap.wave))normalizeState(snap);
+  else{ snap=deepClone(current); snap.battle=null; snap.phase="deploy"; snap.paused=false; }
+  return {current:current, snapshot:snap, savedAt:isNum(d.savedAt)?d.savedAt:0};
+}
+/* 掃描 localStorage 全部鍵，收集所有可能是本遊戲的存檔，依新舊排序：
+   有時間戳者以時間戳為準（新局覆蓋後不會被舊備份拉回），無時間戳的舊檔以波數、單位數為準。 */
+function scanStoredSaves(){
+  const found=[], seen=new Set();
+  const known=new Set([SAVE_KEY,SAVE_BACKUP_KEY].concat(LEGACY_SAVE_KEYS));
+  let keys=[];
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k)keys.push(k); } }catch(e){ return found; }
+  // 已知鍵優先檢查，其餘鍵只要內容像本遊戲存檔也收（舊版若曾用別的鍵名）
+  keys.sort((a,b)=>(known.has(b)?1:0)-(known.has(a)?1:0));
+  keys.forEach(k=>{
+    let raw=null; try{ raw=localStorage.getItem(k); }catch(e){}
+    if(!raw||seen.has(raw))return;
+    const parsed=parseSavePayload(raw,known.has(k));
+    if(parsed){ seen.add(raw); parsed.fromKey=k; found.push(parsed); }
+  });
+  found.sort((a,b)=>{
+    if(a.savedAt!==b.savedAt)return b.savedAt-a.savedAt;
+    if(a.current.wave!==b.current.wave)return b.current.wave-a.current.wave;
+    return (b.current.units||[]).length-(a.current.units||[]).length;
+  });
+  return found;
+}
+function loadSave(){
+  const candidates=scanStoredSaves();
+  if(!candidates.length)return null;
+  const best=candidates[0];
+  // 遷移：在任何自動存檔之前，把找到的最佳存檔寫回固定鍵＋備份鍵。
+  // 若最佳存檔本來就在固定鍵且內容最新，寫回同內容無害；舊鍵保留不刪。
+  writeSavePayload({v:2, savedAt:best.savedAt||Date.now(), current:best.current, snapshot:best.snapshot});
+  return {current:best.current, snapshot:best.snapshot};
+}
+function takeSnapshot(){ snapshot=deepClone(G); snapshot.battle=null; snapshot.phase="deploy"; snapshot.paused=false; }
+
+/* ---------- 查詢 ---------- */
+function unitAt(c,r){ return G.units.find(u=>u.c===c&&u.r===r); }
+function isRouteCell(c,r){ const list=ROUTE_CELL[key(c,r)]; if(!list)return false; return list.some(x=>x.route<activeRoutes(G?G.wave:1)); }
+function routeInfoAt(c,r){ const list=ROUTE_CELL[key(c,r)]||[]; return list.filter(x=>x.route<activeRoutes(G?G.wave:1)); }
+function towerCost(type,c,r){ const base=TOWERS[type].cost; return terrain(c,r)==="river"?Math.round(base*(1+CONFIG.riverTowerSurcharge)):base; }
+/* ---------- 升級無上限公式（塔與守軍都適用） ----------
+   一至三級照 CONFIG 陣列；四級起費用倍率每級 ×upgradeCostGrowthBeyond、
+   強度增量每級 ×upgradeStatIncrementGrowthBeyond（增量基準為三級增量）。
+   攻擊傷害（含投石範圍、火油灼燒、滾木、床弩穿透）與耐久／生命上限都照強度倍率走。 */
+function statMulForLevel(level){
+  level=Math.max(1,Math.floor(level)||1);
+  if(level<=3)return CONFIG.upgradeStatMul[level-1];
+  let mul=CONFIG.upgradeStatMul[2];
+  let inc=CONFIG.upgradeStatMul[2]-CONFIG.upgradeStatMul[1]; // 三級增量 1.35
+  for(let lv=4;lv<=level;lv++){ inc*=CONFIG.upgradeStatIncrementGrowthBeyond; mul+=inc; }
+  return mul;
+}
+function upgradeCostMulFrom(level){ // 從目前等級升下一級的費用倍率（×原價）
+  level=Math.max(1,Math.floor(level)||1);
+  if(level<=2)return CONFIG.upgradeCostMul[level];
+  return CONFIG.upgradeCostMul[2]*Math.pow(CONFIG.upgradeCostGrowthBeyond,level-2);
+}
+function unitDef(u){ return u.kind==="tower"?TOWERS[u.type]:u.kind==="guard"?GUARDS[u.type]:u.kind==="gatehouse"?GATEHOUSE:STRATAGEMS.ambush; }
+function upgradeCostFor(u){
+  return Math.round(unitDef(u).cost*upgradeCostMulFrom(u.level));
+}
+function rangeBonusForLevel(level){ // 三級 +1，之後每再升三級 +1（六級、九級…）
+  if(level<CONFIG.upgradeRangeBonusStartLevel)return 0;
+  return 1+Math.floor((level-CONFIG.upgradeRangeBonusStartLevel)/CONFIG.upgradeRangeBonusPerLevels);
+}
+function arrowTargetsForLevel(level){ // 一、二級 3 名，三、四級 4 名，之後每兩級 +1（五級 5 名、七級 6 名…）
+  return CONFIG.arrowTowerTargetsBase+Math.floor(Math.max(0,level-1)/CONFIG.arrowTowerTargetsPerLevels);
+}
+function bedPierceCapForLevel(level){ // 床弩穿透名數上限：一、二級 4 名，三、四級 5 名，之後每兩級 +1
+  return CONFIG.bedPierceBaseCap+Math.floor(Math.max(0,level-1)/CONFIG.bedPierceCapPerLevels);
+}
+function catapultSplashCellsForLevel(level){ // 投石車爆炸半徑（格）：一級 1 格，每三級 +0.5 格，上限 2.5 格
+  return Math.min(CONFIG.catapultSplashCap,
+    CONFIG.catapultSplashBase+CONFIG.catapultSplashStep*Math.floor(Math.max(0,level-1)/CONFIG.catapultSplashPerLevels));
+}
+function fireBurnPctForLevel(level){ // 火油百分比灼燒：一級每秒 0.8%，每級 +0.15%，上限每秒 3%
+  return Math.min(CONFIG.fireBurnPctCap,CONFIG.fireBurnPctBase+CONFIG.fireBurnPctPerLevel*Math.max(0,level-1));
+}
+function fmtStat(x){ return x>=100?String(Math.round(x)):String(Math.round(x*10)/10); }
+function unitRange(u){
+  const def=unitDef(u);
+  let rg=def.range;
+  if(def.range>=2)rg+=rangeBonusForLevel(u.level);
+  if(u.kind==="tower"&&terrain(u.c,u.r)==="mountain")rg+=CONFIG.mountainRangeBonus; return rg;
+}
+function unitTargets(u){ // 同時射擊目標數：箭樓每兩級多打一名（無上限），其餘照定義（無 targets 者為單體）
+  const def=unitDef(u);
+  if(u.kind==="tower"&&u.type==="arrowTower")return arrowTargetsForLevel(u.level);
+  return def.targets||1;
+}
+function towerMaxHp(u){ return Math.round(TOWERS[u.type].hp*statMulForLevel(u.level)); }
+function unitMaxHp(u){ return u.kind==="ambush"?STRATAGEMS.ambush.hp:Math.round(unitDef(u).hp*statMulForLevel(u.level)); }
+function unitHpRatio(u){ const m=unitMaxHp(u); return m>0?Math.max(0,Math.min(1,(u.hp===undefined?m:u.hp)/m)):0; }
+function sellValue(u){ return Math.floor(u.invested*CONFIG.sellRefundRatio*unitHpRatio(u)); }
+/* 格式遷移：舊存檔缺的欄位一律補預設值、異常值夾回合理範圍，絕不因格式不同丟棄存檔。 */
+function normalizeState(st){
+  if(!st||typeof st!=="object")return st;
+  st.wave=isNum(st.wave)?Math.max(1,Math.floor(st.wave)):1;
+  st.funds=isNum(st.funds)?Math.max(0,Math.floor(st.funds)):CONFIG.startFunds;
+  const gates=Array.isArray(st.gates)?st.gates:[];
+  st.gates=[0,1,2].map(i=>isNum(gates[i])?Math.max(0,Math.min(CONFIG.gateMaxHp,gates[i])):CONFIG.gateMaxHp);
+  if(["deploy","battle","settle","defeat"].indexOf(st.phase)<0)st.phase="deploy";
+  st.speed=[1,2,3].indexOf(st.speed)>=0?st.speed:1;
+  st.paused=!!st.paused;
+  st.route3Revealed=!!st.route3Revealed||st.wave>=15;
+  if(typeof st.notice!=="string")st.notice="";
+  st.units=(Array.isArray(st.units)?st.units:[]).filter(u=>{
+    if(!u||typeof u!=="object"||!isNum(u.c)||!isNum(u.r))return false;
+    if(u.c<0||u.c>=COLS||u.r<0||u.r>=ROWS)return false;
+    if(u.kind==="tower")return !!TOWERS[u.type];
+    if(u.kind==="guard")return !!GUARDS[u.type];
+    if(u.kind==="gatehouse"){ u.type="gatehouse"; return true; }
+    if(u.kind==="ambush"){ u.type="ambush"; return true; }
+    return false;
+  });
+  let maxId=0;
+  st.units.forEach(u=>{
+    u.level=isNum(u.level)?Math.max(1,Math.floor(u.level)):1; // 升級無上限：任意正整數等級都保留，不 clamp 回三級
+    if(!isNum(u.invested))u.invested=u.kind==="ambush"?0:unitDef(u).cost;
+    if(!isNum(u.cd))u.cd=0;
+    const mh=u.kind==="ambush"?(isNum(u.maxHp)?u.maxHp:STRATAGEMS.ambush.hp):unitMaxHp(u);
+    if(u.kind==="ambush")u.maxHp=mh;
+    if(!isNum(u.hp))u.hp=mh;
+    u.hp=Math.max(0,Math.min(mh,u.hp));
+    if(isNum(u.id))maxId=Math.max(maxId,u.id);
+  });
+  st.stratagems=(Array.isArray(st.stratagems)?st.stratagems:[]).filter(x=>
+    x&&typeof x==="object"&&!!STRATAGEMS[x.type]&&isNum(x.c)&&isNum(x.r)&&x.c>=0&&x.c<COLS&&x.r>=0&&x.r<ROWS);
+  st.stratagems.forEach(x=>{
+    x.triggered=!!x.triggered; x.retained=!!x.retained;
+    if(!isNum(x.readySince))x.readySince=null; // 火攻／落石等密度計時（舊存檔缺欄位補預設）
+    if(isNum(x.id))maxId=Math.max(maxId,x.id);
+  });
+  if(!isNum(st.nextId)||st.nextId<=maxId)st.nextId=maxId+1;
+  if(st.phase==="battle"){
+    const b=st.battle;
+    if(!b||typeof b!=="object"){ st.phase="deploy"; st.battle=null; st.paused=false; }
+    else{
+      if(!isNum(b.time))b.time=0;
+      b.queue=(Array.isArray(b.queue)?b.queue:[]).filter(q=>q&&!!ENEMIES[q.type]&&isNum(q.route)&&q.route>=0&&q.route<3);
+      b.queue.forEach(q=>{ if(!isNum(q.at))q.at=b.time; });
+      b.enemies=(Array.isArray(b.enemies)?b.enemies:[]).filter(e=>e&&!!ENEMIES[e.type]&&isNum(e.route)&&e.route>=0&&e.route<3&&isNum(e.s)&&isNum(e.hp));
+      b.enemies.forEach(e=>{ if(!isNum(e.maxHp))e.maxHp=e.hp; if(!isNum(e.cd))e.cd=0;
+        // 擠壓行軍新欄位：舊存檔戰鬥中敵人缺欄位一律補預設，正常載入繼續打
+        if(!isNum(e.lane))e.lane=0;
+        e.lane=Math.max(-CONFIG.crowdPileLaneMax,Math.min(CONFIG.crowdPileLaneMax,e.lane));
+        if(!isNum(e.laneTarget))e.laneTarget=e.lane;
+        if(!isNum(e.speedMul))e.speedMul=1;
+        e.speedMul=Math.max(0.8,Math.min(1.2,e.speedMul));
+        if(!isNum(e.vel))e.vel=0;
+        if(!isNum(e.surgeUntil))e.surgeUntil=0;
+        if(!isNum(e.id))e.id=st.nextId++;
+        if(!isNum(e.pileLane))e.pileLane=pileLaneFor(e);
+        if(!isNum(e.radiusCells))e.radiusCells=radiusCellsForType(e.type);
+        if(!isNum(e.mass))e.mass=massForType(e.type);
+        if(!isNum(e.laneCapPile))e.laneCapPile=laneMaxForType(e.type,true);
+        if(!isNum(e.atkCd))e.atkCd=0;
+        if(!isNum(e.slowUntil))e.slowUntil=0;
+        if(!isNum(e.slowFactor))e.slowFactor=1;
+        e.attackingBlocker=!!e.attackingBlocker;
+        if(!isNum(e.attackingTowerId))e.attackingTowerId=null;
+        if(!isNum(e.demolishTarget))e.demolishTarget=null;
+        if(!isNum(e.demolishT))e.demolishT=0;
+        if(!isNum(e.stunUntil))e.stunUntil=0; if(!isNum(e.burnPct))e.burnPct=0;
+        if(!isNum(e.burnDps))e.burnDps=0; if(!isNum(e.burnUntil))e.burnUntil=0; });
+      ["kills","leaks","earned","income","sepTick"].forEach(k=>{ if(!isNum(b[k]))b[k]=0; });
+      if(!Array.isArray(b.buffs))b.buffs=[];
+      if(!Array.isArray(b.waterZones))b.waterZones=[];
+      b.waterZones=b.waterZones.filter(z=>z&&typeof z==="object"&&isNum(z.until)); // 舊格式 {cells} 與新格式 {cx,cy,radius} 都保留，套用時分別處理
+    }
+  }else if(st.phase!=="settle"&&st.phase!=="defeat"){ st.battle=null; }
+  return st;
+}
+function unitDmg(u){
+  const def=unitDef(u);
+  let d=def.dmg*statMulForLevel(u.level);
+  if(G.battle&&G.battle.buffs.some(b=>G.battle.time<b.until&&hexDist([u.c,u.r],b.center)<=2)) d*=1+CONFIG.drumAtkBonus;
+  return d;
+}
+function guardMaxHp(u){ return Math.round(GUARDS[u.type].hp*statMulForLevel(u.level)); }
+
+/* ---------- 佈陣操作 ---------- */
+function canPlaceTower(c,r){ const gi=GATE_CELL[key(c,r)]; return !isRouteCell(c,r)&&!(gi!==undefined&&gi<activeRoutes(G.wave))&&!unitAt(c,r); }
+function canPlaceGuard(c,r){
+  if(unitAt(c,r))return false;
+  const infos=routeInfoAt(c,r); if(!infos.length)return false;
+  return infos.some(x=>x.idx>0&&x.idx<ROUTES[x.route].cells.length-1);
+}
+function canPlaceGatehouse(c,r){ // 只能蓋在路線格（山地／河中路段可蓋），不能蓋城門格／出兵口，不能與任何單位重疊；同一條路可蓋多座
+  if(unitAt(c,r))return false;
+  const infos=routeInfoAt(c,r); if(!infos.length)return false;
+  return infos.some(x=>x.idx>0&&x.idx<ROUTES[x.route].cells.length-1);
+}
+function stratagemCells(type,c,r){
+  if(type==="fire"||type==="rock"){
+    if(isRouteCell(c,r))return [[c,r]];
+    const cells=[[c,r]]; neighbors(c,r).forEach(n=>{ if(isRouteCell(n[0],n[1]))cells.push(n); }); return cells;
+  }
+  if(type==="ambush"){ const cells=[]; neighbors(c,r).forEach(n=>{ if(isRouteCell(n[0],n[1]))cells.push(n); }); return cells; }
+  if(type==="drum"){ const cells=[]; for(let cc=0;cc<COLS;cc++)for(let rr=0;rr<ROWS;rr++) if(hexDist([c,r],[cc,rr])<=2)cells.push([cc,rr]); return cells; }
+  if(type==="water"){ const cells=[[c,r]]; neighbors(c,r).forEach(n=>cells.push(n)); return cells; }
+  return [[c,r]];
+}
+function canPlaceStratagem(type,c,r){
+  if(type==="drum"){ const u=unitAt(c,r); return !!u&&(u.kind==="tower"||u.kind==="guard"); } // 擂鼓只能放在塔／守軍上，不能放在關隘上
+  if(type==="water")return terrain(c,r)==="river";
+  if(type==="ambush"){ const gi=GATE_CELL[key(c,r)]; return !isRouteCell(c,r)&&!(gi!==undefined&&gi<activeRoutes(G.wave))&&!unitAt(c,r)&&neighbors(c,r).some(n=>isRouteCell(n[0],n[1])); }
+  // fire / rock
+  { const gi=GATE_CELL[key(c,r)]; if(gi!==undefined&&gi<activeRoutes(G.wave))return false; }
+  if(isRouteCell(c,r))return true;
+  return !unitAt(c,r);
+}
+function placeAt(c,r){
+  if(G.phase!=="deploy")return;
+  if(moveMode&&selectedId){
+    const u=G.units.find(x=>x.id===selectedId); if(!u){moveMode=false;return;}
+    const ok=u.kind==="tower"?canPlaceTower(c,r):u.kind==="guard"?canPlaceGuard(c,r):false; // 關隘是建築、不能移動（換位置先出售再蓋）
+    if(ok){ u.c=c;u.r=r; moveMode=false; saveAll(); refreshPanel(); }
+    return;
+  }
+  if(buildMode){
+    const {kind,type}=buildMode;
+    if(kind==="tower"){
+      const cost=towerCost(type,c,r);
+      if(canPlaceTower(c,r)&&G.funds>=cost){ G.funds-=cost; const nu={id:G.nextId++,kind:"tower",type:type,c:c,r:r,level:1,invested:cost,cd:0}; nu.hp=towerMaxHp(nu); G.units.push(nu); selectedId=G.units[G.units.length-1].id; selectedGate=null; saveAll(); refreshPanel(); }
+    }else if(kind==="guard"){
+      const cost=GUARDS[type].cost;
+      if(canPlaceGuard(c,r)&&G.funds>=cost){ G.funds-=cost; const u={id:G.nextId++,kind:"guard",type:type,c:c,r:r,level:1,invested:cost,cd:0}; u.hp=guardMaxHp(u); G.units.push(u); selectedId=u.id; selectedGate=null; saveAll(); refreshPanel(); }
+    }else if(kind==="gatehouse"){
+      const cost=GATEHOUSE.cost;
+      if(canPlaceGatehouse(c,r)&&G.funds>=cost){ G.funds-=cost; const u={id:G.nextId++,kind:"gatehouse",type:"gatehouse",c:c,r:r,level:1,invested:cost,cd:0}; u.hp=unitMaxHp(u); G.units.push(u); selectedId=u.id; selectedGate=null; saveAll(); refreshPanel(); }
+    }else if(kind==="stratagem"){
+      const cost=STRATAGEMS[type].cost;
+      if(canPlaceStratagem(type,c,r)&&G.funds>=cost){ G.funds-=cost; G.stratagems.push({id:G.nextId++,type:type,c:c,r:r,triggered:false,retained:false}); saveAll(); refreshPanel(); }
+    }
+    return;
+  }
+  const u=unitAt(c,r);
+  if(u){ selectedId=u.id; selectedGate=null; }
+  else if(GATE_CELL[key(c,r)]!==undefined&&GATE_CELL[key(c,r)]<activeRoutes(G.wave)){ selectedGate=GATE_CELL[key(c,r)]; selectedId=null; }
+  else { selectedId=null; selectedGate=null; }
+  refreshPanel();
+}
+function upgradeSelected(){
+  const u=G.units.find(x=>x.id===selectedId); if(!u||G.phase!=="deploy")return; // 升級無上限，永遠可再升
+  const cost=upgradeCostFor(u);
+  if(G.funds<cost)return;
+  G.funds-=cost; u.invested+=cost;
+  const oldMax=unitMaxHp(u);
+  u.level++;
+  u.hp=Math.min(unitMaxHp(u),(u.hp===undefined?oldMax:u.hp)+(unitMaxHp(u)-oldMax));
+  saveAll(); refreshPanel();
+}
+function sellSelected(){
+  const i=G.units.findIndex(x=>x.id===selectedId); if(i<0||G.phase!=="deploy")return;
+  // 出售退款依剩餘耐久／生命比例減少；擂鼓暫行留在原格（見 CONFIG 下註解）
+  G.funds+=sellValue(G.units[i]);
+  G.units.splice(i,1); selectedId=null; moveMode=false; saveAll(); refreshPanel();
+}
+function repairCost(u){
+  const missing=Math.max(0,unitMaxHp(u)-Math.ceil(u.hp===undefined?unitMaxHp(u):u.hp));
+  const perHp=u.kind==="guard"?CONFIG.guardHealCostPerHp:CONFIG.towerRepairCostPerHp; // 關隘修復每點 0.25（同塔）
+  return {missing:missing, full:Math.ceil(missing*perHp), perHp:perHp};
+}
+function repairSelected(){
+  const u=G.units.find(x=>x.id===selectedId); if(!u||G.phase!=="deploy")return;
+  const rc=repairCost(u); if(rc.missing<=0)return;
+  const affordable=Math.min(rc.missing,Math.floor(G.funds/rc.perHp)); if(affordable<=0)return;
+  const cost=affordable>=rc.missing?rc.full:Math.ceil(affordable*rc.perHp);
+  G.funds-=cost; u.hp=Math.min(unitMaxHp(u),(u.hp||0)+affordable);
+  saveAll(); refreshPanel();
+}
+// 一鍵修復全部：所有守軍生命＋所有塔／關隘耐久回到目前等級滿值（城門不含，維持原有修復方式）。
+// 總費用 = 所有缺血 × 各自費率（修復塔／治療守軍每點軍餉）總和，無條件進位到整數。
+function repairAllQuote(){
+  let missing=0, raw=0;
+  G.units.filter(u=>u.kind==="tower"||u.kind==="guard"||u.kind==="gatehouse").forEach(u=>{
+    const rc=repairCost(u); missing+=rc.missing; raw+=rc.missing*rc.perHp;
+  });
+  return {missing:missing, cost:Math.ceil(raw)};
+}
+function repairAll(){
+  if(!G||G.phase!=="deploy")return;
+  const q=repairAllQuote();
+  if(q.missing<=0||G.funds<q.cost)return; // 全滿或軍餉不足都不修，不做部分修復
+  G.funds-=q.cost;
+  G.units.filter(u=>u.kind==="tower"||u.kind==="guard"||u.kind==="gatehouse").forEach(u=>{ u.hp=unitMaxHp(u); });
+  saveAll(); refreshPanel();
+}
+function replaceQuote(u,newType){
+  // 暫行（塔替換待使用者決定）：比照守軍——新種類第一級、換便宜退差價一半、
+  // 受傷依剩餘比例保留、河流格新塔費用含河流加價。守軍替換為設計明文。
+  const newCost=u.kind==="tower"?towerCost(newType,u.c,u.r):GUARDS[newType].cost;
+  const oldCost=u.kind==="tower"?towerCost(u.type,u.c,u.r):GUARDS[u.type].cost;
+  const diff=newCost-oldCost;
+  return {newCost:newCost, pay:diff>0?diff:0, refund:diff<0?Math.floor(-diff/2):0};
+}
+function replaceSelected(newType){
+  const u=G.units.find(x=>x.id===selectedId); if(!u||u.kind==="gatehouse"||G.phase!=="deploy"||u.type===newType)return;
+  const q=replaceQuote(u,newType); if(G.funds<q.pay)return;
+  const ratio=unitHpRatio(u);
+  G.funds=G.funds-q.pay+q.refund;
+  u.type=newType; u.level=1; u.invested=q.newCost; u.cd=0;
+  u.hp=Math.max(1,Math.round(unitMaxHp(u)*ratio));
+  saveAll(); refreshPanel();
+}
+function cancelStratagem(id){
+  if(G.phase!=="deploy")return;
+  const i=G.stratagems.findIndex(x=>x.id===id); if(i<0)return;
+  const st=G.stratagems[i];
+  // 保留到下一波的計策取消退一半；本波剛準備的取消全額退回
+  G.funds+=st.retained?Math.floor(STRATAGEMS[st.type].cost/2):STRATAGEMS[st.type].cost;
+  G.stratagems.splice(i,1); saveAll(); refreshPanel();
+}
+function repairGate(ri,amount){
+  if(G.phase!=="deploy")return;
+  const missing=CONFIG.gateMaxHp-G.gates[ri]; if(missing<=0)return;
+  const n=Math.min(amount,missing,Math.floor(G.funds/CONFIG.repairCostPerHp)); if(n<=0)return;
+  G.funds-=n*CONFIG.repairCostPerHp; G.gates[ri]+=n; saveAll(); refreshPanel();
+}
+
+/* ---------- 戰鬥 ---------- */
+function startBattle(){
+  const comp=waveComposition(G.wave), main=mainRoute(G.wave), queue=[];
+  // 出場節奏：小群波次——群內間隔短、群與群間隔長，主攻路群更大；
+  // 總數量與組成不變，戰場有潮水一波波壓上來的感覺（間隔以波數雜湊微差，確定性）。
+  comp.forEach((list,ri)=>{
+    const isMain=ri===main;
+    const sizeRange=isMain?CONFIG.spawnGroupMain:CONFIG.spawnGroupOther;
+    const inGap=isMain?CONFIG.spawnInGroupGapMain:CONFIG.spawnInGroupGapOther;
+    const groupGap=isMain?CONFIG.spawnGroupGapMain:CONFIG.spawnGroupGapOther;
+    let t=isMain?0.5:1.2, i=0, g=0;
+    while(i<list.length){
+      let size;
+      if(list[i]==="boss"){ size=0; while(i+size<list.length&&list[i+size]==="boss")size++; } // 頭目自成一群壓隊尾
+      else{
+        size=sizeRange[0]+Math.floor(hash01(G.wave*131+ri*17+g*7)*(sizeRange[1]-sizeRange[0]+1));
+        let j=i; while(j<list.length&&list[j]!=="boss"&&j-i<size)j++; size=j-i;
+      }
+      for(let k=0;k<size;k++){
+        queue.push({route:ri,type:list[i+k],at:t});
+        t+=inGap*(0.85+0.3*hash01(G.wave*977+ri*31+(i+k)*13));
+      }
+      i+=size; g++;
+      if(i<list.length)t+=groupGap*(0.85+0.3*hash01(G.wave*613+ri*41+g*19))-inGap;
+    }
+  });
+  queue.sort((a,b)=>a.at-b.at);
+  G.stratagems.forEach(st=>{ st.readySince=null; st.peakCount=0; });
+  G.phase="battle"; G.paused=false;
+  G.units.forEach(u=>{u.cd=0;});
+  G.battle={ time:0, queue:queue, enemies:[], kills:0, leaks:0, earned:0, buffs:[], waterZones:[], income:0, sepTick:0 };
+  buildMode=null; moveMode=false; selectedId=null; selectedGate=null;
+  autosaveTimer=0; skipNotice=""; saveAll(); refreshPanel();
+}
+/* 快速模擬：用與正常戰鬥完全相同的 updateBattle，以固定小步長推進 gameSeconds 秒遊戲時間，
+   本波結算（onWaveClear）或城門失守（onDefeat）就停，不會自動進下一波或自動開戰。
+   不另寫簡化判定、不隨機改結果；結算數字、計策保留、速度設定與存檔都走原本路徑。
+   分段推進避免凍結畫面；步數上限保護異常情況（離開再久也以波結束／上限為界，不無限模擬）。
+   用途一：玩家按「直接看結果」（gameSeconds=Infinity，模擬到本波結束）。
+   用途二：切換界面回來補跑（gameSeconds=離開秒數×速度倍率，戰鬥像一直在打）。 */
+function fastForward(gameSeconds,isSkip){
+  if(skipping||!G||G.phase!=="battle"||G.paused)return;
+  skipping=true; ffIsSkip=!!isSkip; if(isSkip)skipNotice="";
+  refreshPanel(); // 按鈕立即鎖定，不可重複按
+  const STEP=1/60, MAX_STEPS=60*60*30; // 上限 30 分鐘遊戲時間
+  const maxSteps=Math.min(MAX_STEPS,Math.ceil(gameSeconds/STEP));
+  let steps=0, lastRefresh=performance.now();
+  const finish=()=>{
+    skipping=false; projectiles=[]; fx=[]; needsDraw=true;
+    if(G&&G.phase==="battle")saveAll(); // 補跑／模擬停在戰鬥中途時，存下推進後狀態（結算／失守已由其處理函式存檔）
+    refreshPanel();
+  };
+  const chunk=()=>{
+    if(!G||G.phase!=="battle"){ finish(); return; }
+    const t0=performance.now();
+    while(steps<maxSteps&&G.phase==="battle"&&performance.now()-t0<30){
+      updateBattle(STEP); steps++;
+    }
+    if(fx.length>120)fx.splice(0,fx.length-120); // 特效只為畫面，模擬中不累積
+    if(G.phase!=="battle"){ finish(); return; } // 已結算或失守，畫面由 onWaveClear／onDefeat 顯示
+    if(steps>=maxSteps){
+      if(isSkip&&steps>=MAX_STEPS)skipNotice="戰鬥過長，已停在目前進度，請繼續正常戰鬥。";
+      finish(); return;
+    }
+    if(performance.now()-lastRefresh>250){ lastRefresh=performance.now(); refreshPanel(); }
+    setTimeout(chunk,0);
+  };
+  setTimeout(chunk,0);
+}
+function skipToResult(){ fastForward(Infinity,true); }
+function enemyPos(e){
+  const cells=ROUTES[e.route].cells, i=Math.min(Math.floor(e.s),cells.length-2), f=Math.max(0,Math.min(1,e.s-i));
+  const A=cellCenter(cells[i][0],cells[i][1]), B=cellCenter(cells[i+1][0],cells[i+1][1]);
+  const dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy)||1;
+  return {x:A.x+dx*f+(-dy/len)*e.lane, y:A.y+dy*f+(dx/len)*e.lane};
+}
+function enemyCell(e){ const cells=ROUTES[e.route].cells; const i=Math.max(0,Math.min(cells.length-1,Math.round(e.s))); return cells[i]; }
+function isArmored(e){ return e.type==="heavy"||e.type==="siege"||e.type==="boss"; } // 弩塔／投石車破甲對象
+function damageEnemy(e,amount,opts){
+  if(e.hp<=0)return;
+  opts=opts||{};
+  let dmg=amount;
+  if(e.type!=="boss"&&bossCache.some(b=>b.hp>0&&hexDist(enemyCell(b),enemyCell(e))<=CONFIG.bossAuraRadius)){
+    // 被灼燒的敵人受到的頭目光環減傷效果減半（火油先點燃、其他塔跟著受益）
+    const auraReduce=CONFIG.bossAuraReduce*(G.battle.time<(e.burnUntil||0)?CONFIG.bossAuraBurnFactor:1);
+    dmg*=1-auraReduce;
+  }
+  e.hp-=dmg;
+  if(opts.burnDps){
+    const burning=G.battle.time<(e.burnUntil||0);
+    // 灼燒可刷新、不可疊加：固定傷與百分比都取較高者，持續時間重新計
+    e.burnDps=Math.max(burning?(e.burnDps||0):0,opts.burnDps);
+    if(opts.burnPct)e.burnPct=Math.max(burning?(e.burnPct||0):0,opts.burnPct);
+    else if(!burning)e.burnPct=0;
+    e.burnUntil=G.battle.time+opts.burnSec;
+  }
+  if(e.hp<=0){
+    G.battle.kills++; const rw=ENEMIES[e.type].reward; G.funds+=rw; G.battle.earned+=rw;
+    const p=enemyPos(e); fx.push({kind:"burst",x:p.x,y:p.y,t:0,ttl:0.45,color:e.type==="boss"?"#9c2b1e":"#4a4033"});
+  }
+}
+/* 計策範圍判定用敵人實際位置（擠成團的位置），不是格子四捨五入。 */
+function stratagemRadius(st){ return HEX*1.9; }
+function stratagemTargets(st){
+  const ctr=cellCenter(st.c,st.r), rad=stratagemRadius(st);
+  return G.battle.enemies.filter(e=>e.hp>0).map(e=>{
+    const p=enemyPos(e); return {e:e,dist:Math.hypot(p.x-ctr.x,p.y-ctr.y)};
+  }).filter(x=>x.dist<=rad);
+}
+function removeUnitFx(u,color){
+  G.units=G.units.filter(x=>x.id!==u.id);
+  const p=cellCenter(u.c,u.r);
+  fx.push({kind:"burst",x:p.x,y:p.y,t:0,ttl:0.65,color:color});
+}
+function surgeBehind(route,idx){ // 擋路者／塔倒下：擠在後面的整團往前湧
+  if(!G.battle)return;
+  G.battle.enemies.forEach(e=>{
+    if(e.hp>0&&e.route===route&&e.s<idx&&idx-e.s<2.6)
+      e.surgeUntil=Math.max(e.surgeUntil||0,G.battle.time+CONFIG.crowdSurgeSec);
+  });
+}
+function triggerStratagem(st){
+  st.triggered=true; st.readySince=null; st.peakCount=0;
+  const scale=1+(G.wave-1)*CONFIG.stratagemScalePerWave;
+  const cells=stratagemCells(st.type,st.c,st.r);
+  const ctr=cellCenter(st.c,st.r);
+  if(st.type==="fire"){
+    fx.push({kind:"ring",x:ctr.x,y:ctr.y,t:0,ttl:0.7,color:"#c2541e",r:stratagemRadius(st)});
+    stratagemTargets(st).forEach(x=>damageEnemy(x.e,STRATAGEMS.fire.dmg*scale,{burnDps:STRATAGEMS.fire.burnDps*scale,burnSec:CONFIG.fireBurnSec}));
+  }else if(st.type==="rock"){
+    fx.push({kind:"ring",x:ctr.x,y:ctr.y,t:0,ttl:0.6,color:"#57492e",r:stratagemRadius(st)});
+    stratagemTargets(st).forEach(x=>damageEnemy(x.e,STRATAGEMS.rock.dmg*scale));
+  }else if(st.type==="drum"){
+    G.battle.buffs.push({center:[st.c,st.r],until:G.battle.time+CONFIG.drumSec});
+    fx.push({kind:"ring",x:ctr.x,y:ctr.y,t:0,ttl:0.9,color:"#2e4a5a",r:HEX*3.4});
+  }else if(st.type==="ambush"){
+    G.units.push({id:G.nextId++,kind:"ambush",type:"ambush",c:st.c,r:st.r,level:1,invested:0,cd:0,hp:Math.round(STRATAGEMS.ambush.hp*scale),maxHp:Math.round(STRATAGEMS.ambush.hp*scale)});
+    fx.push({kind:"ring",x:ctr.x,y:ctr.y,t:0,ttl:0.6,color:"#3d5a2e",r:HEX*1.2});
+  }else if(st.type==="water"){
+    fx.push({kind:"ring",x:ctr.x,y:ctr.y,t:0,ttl:0.8,color:"#3a6a8a",r:HEX*1.95});
+    if(!G.battle.waterZones)G.battle.waterZones=[];
+    G.battle.waterZones.push({cx:ctr.x,cy:ctr.y,radius:HEX*1.95,until:G.battle.time+CONFIG.waterSlowSec});
+  }
+}
+function checkStratagems(){
+  for(const st of G.stratagems){
+    if(st.triggered)continue;
+    let fire=false;
+    if(st.type==="fire"||st.type==="rock"){
+      // 等密度：範圍內敵人擠夠了才發動，不要第一名踩進來就浪費；
+      // 頭目／攻城器械靠近中心立刻發動；密度達標後稍等讓更多敵人擠進來，擠滿則立刻。
+      const inside=stratagemTargets(st), rad=stratagemRadius(st);
+      const bigNear=inside.some(x=>(x.e.type==="boss"||x.e.type==="siege")&&x.dist<=rad*0.8);
+      if(bigNear)fire=true;
+      else if(inside.length>=CONFIG.stratagemDensityMin){
+        if(!isNum(st.readySince)){ st.readySince=G.battle.time; st.peakCount=inside.length; }
+        st.peakCount=Math.max(st.peakCount||0,inside.length);
+        const piling=inside.some(x=>x.e.attackingBlocker||(x.e.vel||0)<0.08);
+        const waitLimit=piling?CONFIG.stratagemDensityWaitPileSec:CONFIG.stratagemDensityWaitSec;
+        fire=inside.length>=CONFIG.stratagemDensityInstant
+          ||G.battle.time-st.readySince>=waitLimit
+          ||(!piling&&st.peakCount>=4&&inside.length<st.peakCount); // 密度過峰開始散開，趁現在打
+      }else{ st.readySince=null; st.peakCount=0; }
+    }else if(st.type==="drum"){
+      const hasFriendly=G.units.some(u=>(u.kind==="tower"||u.kind==="guard")&&hexDist([u.c,u.r],[st.c,st.r])<=2);
+      fire=hasFriendly&&G.battle.enemies.some(e=>e.hp>0&&hexDist(enemyCell(e),[st.c,st.r])<=3);
+    }else{ // 水攻、伏兵維持原觸發
+      const cells=stratagemCells(st.type,st.c,st.r);
+      fire=G.battle.enemies.some(e=>{ if(e.hp<=0)return false; const ec=enemyCell(e); return cells.some(cl=>cl[0]===ec[0]&&cl[1]===ec[1]); });
+    }
+    if(fire)triggerStratagem(st);
+  }
+}
+function towerFire(u,dt){
+  if(u.kind==="gatehouse")return; // 關隘不攻擊
+  u.cd-=dt; if(u.cd>0)return;
+  const def=unitDef(u);
+  const rg=unitRange(u), ctr=cellCenter(u.c,u.r);
+  const prio=e=>{
+    if(u.kind==="tower"&&e.type==="demolisher"&&e.demolishTarget===u.id)return 2; // 優先反擊正在拆自己的拆塔兵
+    if(u.kind==="guard"&&e.type==="demolisher")return 1; // 守軍攻擊範圍內的拆塔兵
+    return 0;
+  };
+  const inRange=G.battle.enemies.filter(e=>{
+    if(e.hp<=0)return false;
+    if(u.kind==="ambush")return hexDist(enemyCell(e),[u.c,u.r])<=1; // 伏兵只攻擊旁邊路線上經過的敵人
+    if(prio(e)===2)return true;
+    const p=enemyPos(e);
+    return Math.hypot(p.x-ctr.x,p.y-ctr.y)<=(rg+0.35)*HEX*Math.sqrt(3)*0.92;
+  }).sort((a,b)=>prio(b)-prio(a)||(b.s/(ROUTES[b.route].cells.length))-(a.s/(ROUTES[a.route].cells.length))||b.s-a.s);
+  if(!inRange.length){ u.cd=0.08; u.focusTargetId=null; u.focusStacks=0; return; } // 無目標時弓箭塔連射加成歸零
+  u.cd=def.cd;
+  const dmg=unitDmg(u);
+  const shoot=(e,opts)=>{ const p=enemyPos(e); projectiles.push({x:ctr.x,y:ctr.y-8,tx:p.x,ty:p.y,target:e,speed:520,dmg:dmg,opts:opts||{},color:u.kind==="guard"||u.kind==="ambush"?"#3d5a2e":"#57492e"}); };
+  if(def.log){
+    const target=inRange[0], cells=ROUTES[target.route].cells;
+    const startIdx=Math.max(0,Math.min(cells.length-1,Math.round(target.s)));
+    const endIdx=Math.max(0,startIdx-CONFIG.rollLogDistance);
+    fx.push({kind:"log",route:target.route,from:startIdx,to:endIdx,t:0,ttl:0.55});
+    G.battle.enemies.filter(e=>e.hp>0&&e.route===target.route&&Math.round(e.s)<=startIdx&&Math.round(e.s)>=endIdx)
+      .forEach(e=>{ damageEnemy(e,dmg);
+        if(e.hp>0){ // 擊退＋暈眩控場：頭目／攻城器械不擊退、只暈 0.3 秒；拆塔兵被打斷拆塔
+          const big=e.type==="boss"||e.type==="siege";
+          if(!big)e.s=Math.max(0,e.s-CONFIG.rollKnockback);
+          e.stunUntil=Math.max(e.stunUntil||0,G.battle.time+(big?CONFIG.rollStunBossSec:CONFIG.rollStunSec));
+          if(e.demolishTarget){ e.demolishTarget=null; e.demolishT=0; }
+        } });
+  }else if(def.pierce){
+    const target=inRange[0], p=enemyPos(target);
+    let dx=p.x-ctr.x, dy=p.y-ctr.y; const len=Math.hypot(dx,dy)||1; dx/=len; dy/=len;
+    const maxD=(rg+0.35)*HEX*Math.sqrt(3)*0.92;
+    fx.push({kind:"line",x:ctr.x,y:ctr.y-8,x2:ctr.x+dx*maxD,y2:ctr.y-8+dy*maxD,t:0,ttl:0.25,color:"#57492e"});
+    // 穿透上限＋衰減：沿射線由近到遠最多命中 bedPierceCapForLevel 名，傷害逐個 ×bedPierceFalloff
+    G.battle.enemies.map(e=>{ if(e.hp<=0)return null; const ep=enemyPos(e); const vx=ep.x-ctr.x, vy=ep.y-(ctr.y-8);
+      const proj=vx*dx+vy*dy, perp=Math.abs(vx*dy-vy*dx);
+      return (proj>0&&proj<=maxD&&perp<HEX*0.62)?{e:e,proj:proj}:null; })
+      .filter(Boolean).sort((a,b)=>a.proj-b.proj).slice(0,bedPierceCapForLevel(u.level))
+      .forEach((hit,i)=>damageEnemy(hit.e,dmg*Math.pow(CONFIG.bedPierceFalloff,i)));
+  }else if(def.splash){
+    const target=inRange[0], p=enemyPos(target);
+    projectiles.push({x:ctr.x,y:ctr.y-10,tx:p.x,ty:p.y,target:null,speed:420,dmg:dmg,opts:{splash:def.splash,splashCells:catapultSplashCellsForLevel(u.level)},color:"#57492e",big:true});
+  }else if(def.targets){
+    inRange.slice(0,unitTargets(u)).forEach(e=>shoot(e));
+  }else{
+    const target=inRange[0];
+    let d=dmg; if(def.antiHeavy&&target.type==="heavy")d*=def.antiHeavy;
+    if(def.armorBonus&&isArmored(target))d*=def.armorBonus; // 弩塔破甲狙擊
+    if(def.focusBonus){ // 弓箭塔連射同一目標遞增，換目標或無目標（上方）歸零
+      if(u.focusTargetId===target.id)u.focusStacks=Math.min(def.focusMax,(u.focusStacks||0)+1);
+      else{ u.focusTargetId=target.id; u.focusStacks=0; }
+      d*=1+def.focusBonus*u.focusStacks;
+    }
+    const p=enemyPos(target);
+    projectiles.push({x:ctr.x,y:ctr.y-8,tx:p.x,ty:p.y,target:target,speed:u.kind==="guard"&&def.range===1?900:520,dmg:d,
+      opts:def.burnDps?{burnDps:def.burnDps*statMulForLevel(u.level),burnSec:def.burnSec,burnPct:fireBurnPctForLevel(u.level),splashBurnPx:CONFIG.fireOilSplashPx}:{},color:def.burnDps?"#c2541e":"#57492e"});
+  }
+}
+// 塔在某一路的「下游錨點」：與塔相鄰（1 格內）的路線格中，最靠城門的那一格序號。
+// 用來分上／下游：錨點在守軍序號之前 = 塔在守軍前方（上游），敵人可先打塔；
+// 錨點在守軍序號或之後（包含緊鄰守軍格的塔）= 塔在守軍後方，守軍活著時敵人不得打它。
+function towerRouteAnchor(tw,route){
+  let m=-1;
+  ROUTES[route].cells.forEach((cell,idx)=>{ if(idx>m&&hexDist([tw.c,tw.r],cell)<=1)m=idx; });
+  return m;
+}
+function updateBattle(dt){
+  const B=G.battle; B.time+=dt;
+  // 出怪
+  while(B.queue.length&&B.queue[0].at<=B.time){
+    const q=B.queue.shift(), def=ENEMIES[q.type];
+    const hpMul=hpScale(G.wave)*(q.route===mainRoute(G.wave)?CONFIG.mainRouteHpMul:1);
+    const id=G.nextId++, laneMax=laneMaxForType(q.type,false);
+    B.enemies.push({id:id,type:q.type,route:q.route,s:0,hp:def.hp*hpMul,maxHp:def.hp*hpMul,
+      // 橫向散開＋個體速度微差（id 雜湊、確定性）：一出場就是一團，不排單列
+      lane:(hash01(id*3+1)*2-1)*laneMax, laneTarget:(hash01(id*3+2)*2-1)*laneMax,
+      pileLane:(hash01(id*5+11)*2-1)*laneMaxForType(q.type,true),
+      radiusCells:radiusCellsForType(q.type), mass:massForType(q.type),
+      laneCapPile:laneMaxForType(q.type,true),
+      speedMul:1+(hash01(id*3+3)*2-1)*CONFIG.crowdSpeedVar, vel:0, surgeUntil:0,
+      atkCd:0, attackingBlocker:false, attackingTowerId:null,
+      burnDps:0, burnPct:0, burnUntil:0, slowUntil:0, slowFactor:1, stunUntil:0,
+      demolishTarget:null, demolishT:0, demolished:false});
+  }
+  bossCache=B.enemies.filter(e=>e.type==="boss"&&e.hp>0);
+  checkStratagems();
+  // 水攻持續期間：實際位置在範圍內的敵人減速（舊存檔格子格式一併支援）
+  (B.waterZones||[]).filter(z=>B.time<z.until).forEach(z=>{
+    B.enemies.forEach(e=>{ if(e.hp<=0)return;
+      let inside=false;
+      if(isNum(z.cx)&&isNum(z.cy)){ const p=enemyPos(e); inside=Math.hypot(p.x-z.cx,p.y-z.cy)<=(z.radius||HEX*1.95); }
+      else if(Array.isArray(z.cells)){ const ec=enemyCell(e); inside=z.cells.some(cl=>cl[0]===ec[0]&&cl[1]===ec[1]); }
+      if(inside){ e.slowUntil=B.time+0.25; e.slowFactor=CONFIG.waterSlowFactor; } });
+  });
+  // 灼燒（固定層傷＋依生命上限百分比；過期後層數在下次命中時重算）
+  B.enemies.forEach(e=>{ if(e.hp>0&&B.time<e.burnUntil)damageEnemy(e,((e.burnDps||0)+e.maxHp*(e.burnPct||0))*dt); });
+  // 敵人擠壓式行軍：位置 = 路線進度 s ＋ 橫向偏移 lane（px）。
+  // 後方敵人往前擠、貼近前方；太近時軟性推擠（允許輕微重疊、不彈跳、不抖動）；
+  // 快的從旁邊擠過去超車，體型大的推擠權重高、別人繞它；前方被擋住時
+  // 後方繼續往前擠，在擋路者前方與兩側擠成一團（邏輯上絕不越過活著的守軍／關隘）。
+  // 阻擋者：守軍與關隘都擋路，位置靠前者先被打（關隘在守軍前面先打關隘，反之先打守軍）
+  const blockersOnRoute={};
+  G.units.filter(u=>(u.kind==="guard"||u.kind==="gatehouse")&&u.hp>0).forEach(u=>{
+    routeInfoAt(u.c,u.r).forEach(info=>{ (blockersOnRoute[info.route]=blockersOnRoute[info.route]||[]).push({u:u,idx:info.idx}); });
+  });
+  const towerAnchors={};
+  const towerUnits=G.units.filter(u=>u.kind==="tower"&&u.hp>0);
+  const towersByRouteCell={}; // 路線格 -> 相鄰的塔（敵人找可打的塔不用逐塔算距離）
+  towerUnits.forEach(u=>{
+    towerAnchors[u.id]=ROUTES.map((rt,ri)=>towerRouteAnchor(u,ri));
+    neighbors(u.c,u.r).forEach(cell=>{
+      const k=key(cell[0],cell[1]);
+      (towersByRouteCell[k]=towersByRouteCell[k]||[]).push(u);
+    });
+  });
+  const ambushUnits=G.units.filter(u=>u.kind==="ambush"&&u.hp>0);
+  const alive=B.enemies.filter(e=>e.hp>0);
+  const intentOf=new Map();
+  // 意圖判定：暈眩／拆塔／擋路者／想打的塔
+  for(const e of alive){
+    const def=ENEMIES[e.type];
+    const intent={stunned:B.time<(e.stunUntil||0),demolishing:false,blockedBy:null,blockedIdx:Infinity,stopS:Infinity,tw:null,towerAttacker:false,prevAttacking:!!e.attackingBlocker};
+    intentOf.set(e.id,intent);
+    e.attackingBlocker=false;
+    if(intent.stunned)continue; // 暈眩中不移動、不攻擊，後方敵人擠上來繞過它
+    // 待確認詮釋 (a)：經過伏兵相鄰格的敵人不停步、邊走邊攻擊伏兵（伏兵不擋路）
+    if(ambushUnits.length)ambushUnits.filter(u=>u.hp>0&&hexDist([u.c,u.r],enemyCell(e))<=1).forEach(u=>{
+      u.hp-=def.atk*dt;
+      if(u.hp<=0){ const p=cellCenter(u.c,u.r); fx.push({kind:"burst",x:p.x,y:p.y,t:0,ttl:0.6,color:"#5a6e3d"}); }
+    });
+    // 前方最近的活關隘（拆塔兵也擋得住；守軍擋不住拆塔兵）與最近的阻擋者，一次掃完：
+    // 所有敵人遇到活著的關隘必須停下來打掉它才能前進；守軍同理（拆塔兵只被關隘擋）。
+    // 最近的活阻擋者先被打，絕不繞過或穿過；只要還沒越過阻擋者格就擋得住。
+    let gateBlock=null, gateBlockIdx=Infinity;
+    const routeBlockers=blockersOnRoute[e.route];
+    if(routeBlockers)for(const g of routeBlockers){
+      if(g.u.hp<=0||e.s>=g.idx)continue;
+      if(g.u.kind==="gatehouse"&&g.idx<gateBlockIdx){ gateBlockIdx=g.idx; gateBlock=g.u; }
+      if(e.type==="demolisher"&&g.u.kind!=="gatehouse")continue;
+      const cand=g.idx-0.42;
+      if(cand<intent.stopS){ intent.stopS=cand; intent.blockedBy=g.u; intent.blockedIdx=g.idx; }
+    }
+    // 拆塔兵：不理會守軍，專門拆附近的塔；但關隘擋路時優先拆關隘，不得越過關隘拆後面的塔
+    if(e.type==="demolisher"){
+      if(e.demolishTarget){
+        const tw=G.units.find(u=>u.id===e.demolishTarget);
+        const twAnchor=tw?(towerAnchors[tw.id]?towerAnchors[tw.id][e.route]:towerRouteAnchor(tw,e.route)):-1;
+        if(!tw||twAnchor>=gateBlockIdx||hexDist([tw.c,tw.r],enemyCell(e))>CONFIG.demolishRange+1){
+          e.demolishTarget=null; // 目標在關隘後方或被擠離太遠就放棄，先拆關隘／重新找塔
+        }else{
+          intent.demolishing=true;
+          e.demolishT=(e.demolishT||0)+dt;
+          tw.hp-=towerMaxHp(tw)/CONFIG.demolishTime*dt; // 滿耐久約 demolishTime 秒拆完
+          if(tw.hp<=0){ removeUnitFx(tw,"#9c2b1e"); e.demolishTarget=null; e.demolishT=0; surgeBehind(e.route,twAnchor); }
+        }
+      }else if(!gateBlock||e.s<gateBlockIdx-0.42-1e-9){ // 已被關隘擋住時不找塔，優先拆關隘（下方阻擋邏輯處理）
+        const ec=enemyCell(e);
+        const tw=towerUnits.find(u=>u.hp>0&&hexDist([u.c,u.r],ec)<=CONFIG.demolishRange
+          &&(towerAnchors[u.id]?towerAnchors[u.id][e.route]:towerRouteAnchor(u,e.route))<gateBlockIdx);
+        if(tw&&e.s>0.5){ e.demolishTarget=tw.id; e.demolishT=0; intent.demolishing=true; }
+      }
+    }
+    // 一般敵人可打的塔：相鄰一格內，且不在前方活守軍／關隘的後方（錨點<blockedIdx）。
+    // 塔在守軍前方（上游）照舊先打塔；塔在守軍後方（含緊鄰守軍格）守軍活著時絕不成為目標。
+    if(e.type!=="demolisher"&&!intent.demolishing&&towerUnits.length){
+      const ec=enemyCell(e);
+      const cand=towersByRouteCell[key(ec[0],ec[1])]||[];
+      intent.tw=cand.find(u=>u.hp>0
+        &&(towerAnchors[u.id]?towerAnchors[u.id][e.route]:towerRouteAnchor(u,e.route))<intent.blockedIdx)||null;
+    }
+  }
+  G.units=G.units.filter(u=>u.kind!=="ambush"||u.hp>0);
+  // 同時打同一座塔有名額上限：名額內停下打塔，其餘擠過去（不被一座塔堵死整路形成長隊）
+  const twGroups={};
+  alive.forEach(e=>{
+    const it=intentOf.get(e.id);
+    if(it.tw&&!it.stunned)(twGroups[it.tw.id]=twGroups[it.tw.id]||[]).push(e);
+    else e.attackingTowerId=null;
+  });
+  Object.keys(twGroups).forEach(twId=>{
+    const list=twGroups[twId], tw=intentOf.get(list[0].id).tw;
+    list.sort((a,b)=>{
+      const score=e=>Math.abs(e.s-(towerAnchors[tw.id]?towerAnchors[tw.id][e.route]:e.s))-(e.attackingTowerId===tw.id?0.5:0);
+      return score(a)-score(b);
+    });
+    list.forEach((e,i)=>{
+      const sel=i<CONFIG.crowdTowerAttackers;
+      intentOf.get(e.id).towerAttacker=sel;
+      e.attackingTowerId=sel?tw.id:null;
+    });
+  });
+  // 移動：依路線分組、s 由前到後算速度（前方速度已知，後方據此跟擠／超車）
+  const byRoute=[[],[],[]];
+  for(const e of alive)byRoute[e.route].push({e:e,it:intentOf.get(e.id),r:e.radiusCells||radiusCellsForType(e.type)});
+  for(const list of byRoute){
+    // 出場順序大致就是前後順序，插入排序比通用排序省（後期 90+ 隻每 tick 都要排）
+    for(let i=1;i<list.length;i++){
+      const keyItem=list[i]; let j=i-1;
+      while(j>=0&&list[j].e.s<keyItem.e.s){ list[j+1]=list[j]; j--; }
+      list[j+1]=keyItem;
+    }
+    for(let idx=0;idx<list.length;idx++){
+      const item=list[idx], e=item.e, it=item.it;
+      const def=ENEMIES[e.type];
+      let speed=def.speed*(e.speedMul||1)*ROUTE_SLOW[e.route][Math.max(0,Math.min(15,Math.round(e.s)))];
+      if(B.time<(e.slowUntil||0))speed*=e.slowFactor||1;
+      const stopped=it.stunned||it.demolishing||it.towerAttacker;
+      let vel=stopped?0:speed;
+      if(!stopped&&B.time<(e.surgeUntil||0))vel*=CONFIG.crowdSurgeMul;
+      let steer=0;
+      const atStop=it.blockedBy&&e.s>=it.stopS-0.005;
+      const deepPile=it.blockedBy&&(it.blockedIdx-e.s)<1.6; // 已擠進擋路者前方深處：直接往前推，間距交給推擠維持
+      if(!stopped&&!atStop&&deepPile){
+        vel=Math.min(vel,speed*0.45);
+        vel=Math.min(vel,Math.max(0,(it.stopS-e.s)/dt));
+      }else if(!stopped&&!atStop){
+        // 前方鄰居：同路 s 更大者（已排序，只看最近六名，不做全配對）
+        for(let j=idx-1;j>=0&&j>=idx-6;j--){
+          const aItem=list[j], a=aItem.e, ds=a.s-e.s;
+          if(ds>0.85)break;
+          if(ds<-0.05)continue;
+          const laneDiff=(e.lane-a.lane)/LANE_UNIT;
+          const desired=(item.r+aItem.r)*CONFIG.crowdOverlap;
+          if(Math.abs(laneDiff)>=desired)continue; // 橫向已錯開，可直接從旁邊擠過去
+          const req=Math.sqrt(Math.max(0,desired*desired-laneDiff*laneDiff));
+          const aIt=aItem.it;
+          const aStopped=aIt.stunned||aIt.demolishing||aIt.towerAttacker||(aIt.blockedBy&&a.s>=aIt.stopS-0.03);
+          // 超車／繞行：我比前方快，或前方停住（暈眩／拆塔／被擋），就往旁邊擠
+          if(speed>(a.vel||0)+0.04||aStopped){
+            const side=e.lane!==a.lane?Math.sign(e.lane-a.lane):(hash01(e.id*7+3)<0.5?-1:1);
+            steer+=side*Math.max(0,1-Math.abs(laneDiff)/desired);
+          }
+          if(ds<req+0.22){
+            // 跟擠：貼近前方但不穿過去；前方停住時保留往前推的最低速度，擠成一團
+            const press=aStopped?speed*CONFIG.crowdPressSpeed:0;
+            let limit=(a.vel||0)+Math.max(0,ds-req)*1.7+press;
+            // 明顯比前方快且已錯開一些：從旁邊擠過去超車（推擠會把橫向再推開）
+            if(speed>(a.vel||0)+0.18&&Math.abs(laneDiff)>desired*0.45)
+              limit=Math.max(limit,Math.min(speed,(a.vel||0)+0.22));
+            if(limit<vel)vel=Math.max(0,limit);
+          }
+        }
+        if(it.blockedBy)vel=Math.min(vel,Math.max(0,(it.stopS-e.s)/dt));
+      }else if(atStop)vel=0;
+      e.vel=vel;
+      e.s+=vel*dt;
+      // 橫向：平時朝自己的偏好位置散開；擠在擋路者前方時往兩側溢開成一團
+      const piling=it.blockedBy&&(it.blockedIdx-e.s)<2.4;
+      let laneTarget=piling?(isNum(e.pileLane)?e.pileLane:pileLaneFor(e)):(e.laneTarget||0);
+      const laneCap=e.laneCapPile||laneMaxForType(e.type,true);
+      // 超車／繞行時橫向目標改到旁邊，別被自己的偏好位置拉回來堵在慢敵後面
+      if(Math.abs(steer)>0.02&&!piling)laneTarget=Math.sign(steer)*laneCap;
+      if(e.type==="demolisher"&&!it.blockedBy){
+        // 拆塔兵繞過守軍：貼近守軍格時往旁邊讓開擠過去
+        const guardAhead=(blockersOnRoute[e.route]||[]).some(g=>g.u.kind==="guard"&&g.u.hp>0&&g.idx>e.s&&g.idx-e.s<0.8);
+        if(guardAhead&&Math.abs(e.lane)<15)laneTarget=(e.lane>=0?1:-1)*16;
+      }
+      const laneVel=Math.max(-34,Math.min(34,(laneTarget-e.lane)*1.9))+steer*55;
+      e.lane=Math.max(-laneCap,Math.min(laneCap,e.lane+laneVel*dt));
+    }
+  }
+  // 軟性推擠（separation）：空間格分桶、只算鄰近敵人，後期 90+ 隻也不做 O(n²) 全配對。
+  // 太近時互相推開一點但允許輕微重疊；體型大／停住拆塔打塔者權重高，別人繞它；
+  // 後方推前方往前（擠壓感），推擠量有上限不彈跳、不抖動。
+  B.sepTick=(B.sepTick||0)+1; // 推擠隔 tick 執行（30Hz 已足夠平順，後期 90+ 隻省一半推擠成本）
+  if(B.sepTick%2===0){
+  const sepItems=[];
+  for(const e of alive){
+    if(e.hp<=0)continue;
+    const it=intentOf.get(e.id);
+    sepItems.push({e:e,r:e.radiusCells||radiusCellsForType(e.type),
+      m:(e.mass||massForType(e.type))*((it.stunned||it.demolishing||it.towerAttacker)?5:1),
+      laneCap:e.laneCapPile||laneMaxForType(e.type,true)});
+  }
+  const pushFactor=0.55*Math.min(1,dt*44);
+  const buckets=new Array(102); // 3 路 × 34 個 0.5 格寬的桶
+  sepItems.forEach(item=>{
+    const idx=item.e.route*34+Math.max(0,Math.min(33,Math.floor(item.e.s/0.5)));
+    (buckets[idx]||(buckets[idx]=[])).push(item);
+  });
+  for(const item of sepItems){
+    const e=item.e;
+    if(e.hp<=0)continue;
+    const b0=Math.max(0,Math.min(33,Math.floor(e.s/0.5)));
+    for(let b=Math.max(0,b0-1);b<=Math.min(33,b0+1);b++){
+      const list=buckets[e.route*34+b];
+      if(!list)continue;
+      for(const other of list){
+        const a=other.e;
+        if(a.id<=e.id||a.hp<=0)continue;
+        let ds=e.s-a.s, dl=(e.lane-a.lane)/LANE_UNIT;
+        const desired=(item.r+other.r)*CONFIG.crowdOverlap;
+        const dist2=ds*ds+dl*dl;
+        if(dist2>=desired*desired)continue;
+        let dist=Math.sqrt(dist2);
+        if(dist<1e-4){ ds=0; dl=hash01(e.id*13+a.id)<0.5?-0.01:0.01; dist=0.01; }
+        const overlap=(desired-dist)*pushFactor;
+        const wE=(1/item.m)/((1/item.m)+(1/other.m)), wA=1-wE;
+        const ux=ds/dist, uy=dl/dist;
+        e.s+=Math.max(-0.025,Math.min(0.025,ux*overlap*wE));
+        a.s-=Math.max(-0.025,Math.min(0.025,ux*overlap*wA));
+        e.lane+=Math.max(-1.8,Math.min(1.8,uy*overlap*wE*LANE_UNIT));
+        a.lane-=Math.max(-1.8,Math.min(1.8,uy*overlap*wA*LANE_UNIT));
+        e.lane=Math.max(-item.laneCap,Math.min(item.laneCap,e.lane));
+        a.lane=Math.max(-other.laneCap,Math.min(other.laneCap,a.lane));
+      }
+    }
+  }
+  }
+  // 夾回合法位置：推擠再用力也不得越過活著的守軍／關隘；進城判定
+  for(const e of alive){
+    if(e.hp<=0)continue;
+    const it=intentOf.get(e.id), def=ENEMIES[e.type], cells=ROUTES[e.route].cells;
+    e.s=Math.max(0,e.s);
+    if(it.blockedBy&&it.blockedBy.hp>0)e.s=Math.min(e.s,it.stopS);
+    const laneCap=e.laneCapPile||laneMaxForType(e.type,true);
+    e.lane=Math.max(-laneCap,Math.min(laneCap,e.lane));
+    if(e.s>=cells.length-1){
+      e.hp=0; e.leaked=true; B.leaks++;
+      G.gates[e.route]=Math.max(0,G.gates[e.route]-def.gateDmg);
+      const gp=cellCenter(cells[cells.length-1][0],cells[cells.length-1][1]);
+      fx.push({kind:"burst",x:gp.x,y:gp.y,t:0,ttl:0.8,color:"#9c2b1e"});
+      if(G.gates[e.route]<=0){ onDefeat(); return; }
+    }
+  }
+  // 圍攻擋路者：最多 crowdBlockAttackers 名同時攻擊同一守軍／關隘，
+  // 其餘擠在後面推；擋路者承受的壓力比單列排隊時大，這是擠壓的代價。
+  const blockGroups=new Map();
+  for(const e of alive){
+    const it=intentOf.get(e.id);
+    if(!it.blockedBy||it.stunned||it.demolishing||e.hp<=0)continue;
+    if(it.blockedIdx-e.s>CONFIG.crowdEngageDist)continue;
+    if(!blockGroups.has(it.blockedBy.id))blockGroups.set(it.blockedBy.id,[]);
+    blockGroups.get(it.blockedBy.id).push(e);
+  }
+  blockGroups.forEach(list=>{
+    const blocker=intentOf.get(list[0].id).blockedBy;
+    list.sort((a,b)=>{
+      const ia=intentOf.get(a.id), ib=intentOf.get(b.id);
+      return ((ia.blockedIdx-a.s)+Math.abs(a.lane)/LANE_UNIT*0.35-(ia.prevAttacking?0.18:0))
+           - ((ib.blockedIdx-b.s)+Math.abs(b.lane)/LANE_UNIT*0.35-(ib.prevAttacking?0.18:0));
+    });
+    list.slice(0,CONFIG.crowdBlockAttackers).forEach(e=>{
+      if(blocker.hp<=0)return;
+      e.attackingBlocker=true;
+      const def=ENEMIES[e.type];
+      if(blocker.kind==="gatehouse"&&e.type==="demolisher"){
+        blocker.hp-=unitMaxHp(blocker)/CONFIG.demolishGatehouseSec*dt; // 拆關隘：每秒耐久上限 1/12
+      }else{
+        e.atkCd=(e.atkCd||0)-dt;
+        if(e.atkCd<=0){ e.atkCd=1;
+          // 打關隘用完整攻擊力（不是打塔的 ×0.3）；攻城器械對關隘 ×2
+          blocker.hp-=def.atk*(blocker.kind==="gatehouse"&&e.type==="siege"?CONFIG.siegeGatehouseMul:1);
+        }
+      }
+      if(blocker.hp<=0){
+        removeUnitFx(blocker,blocker.kind==="gatehouse"?"#9c2b1e":"#3d5a2e");
+        surgeBehind(e.route,intentOf.get(e.id).blockedIdx); // 倒下後整團往前湧
+      }
+    });
+  });
+  // 名額內的塔攻擊者停下打塔（傷害低）；待確認詮釋 (b) 維持，但不再堵住整路。
+  alive.forEach(e=>{
+    const it=intentOf.get(e.id);
+    if(!it.towerAttacker||!it.tw||it.tw.hp<=0||e.hp<=0)return;
+    it.tw.hp-=ENEMIES[e.type].atk*CONFIG.enemyTowerDpsFactor*dt;
+    if(it.tw.hp<=0){
+      removeUnitFx(it.tw,"#9c2b1e");
+      surgeBehind(e.route,towerAnchors[it.tw.id]?towerAnchors[it.tw.id][e.route]:e.s);
+    }
+  });
+  B.enemies=B.enemies.filter(e=>e.hp>0);
+  // 己方攻擊
+  G.units.forEach(u=>{ if(u.kind!=="guard"||u.hp>0)towerFire(u,dt); });
+  // 投射物
+  projectiles=projectiles.filter(p=>{
+    if(p.target&&p.target.hp>0){ const tp=enemyPos(p.target); p.tx=tp.x; p.ty=tp.y; }
+    const dx=p.tx-p.x, dy=p.ty-p.y, d=Math.hypot(dx,dy), step=p.speed*dt;
+    if(d<=step+4){
+      if(p.opts.splash){
+        const radius=(p.opts.splashCells||1)*HEX*1.55; // 半徑（格）換算像素：一格約一格距
+        fx.push({kind:"ring",x:p.tx,y:p.ty,t:0,ttl:0.45,color:"#57492e",r:radius});
+        B.enemies.forEach(e=>{ if(e.hp<=0)return;
+          const dist=Math.hypot(enemyPos(e).x-p.tx,enemyPos(e).y-p.ty);
+          if(dist<=radius)damageEnemy(e,p.dmg*(1-(1-CONFIG.catapultEdgeFactor)*dist/radius)); // 中心全額、邊緣 60%
+        });
+      }else{
+        const tp=p.target?enemyPos(p.target):{x:p.tx,y:p.ty};
+        if(p.target&&p.target.hp>0)damageEnemy(p.target,p.dmg,p.opts);
+        if(p.opts.splashBurnPx){ // 火油濺燃：擠在一起的鄰近敵人一起被點燃（只灼燒、無直接傷害）
+          B.enemies.forEach(e=>{ if(e.hp<=0||e===p.target)return;
+            const ep=enemyPos(e);
+            if(Math.hypot(ep.x-tp.x,ep.y-tp.y)<=p.opts.splashBurnPx)
+              damageEnemy(e,0,{burnDps:p.opts.burnDps,burnSec:p.opts.burnSec,burnPct:p.opts.burnPct});
+          });
+        }
+      }
+      return false;
+    }
+    p.x+=dx/d*step; p.y+=dy/d*step; return true;
+  });
+  B.enemies=B.enemies.filter(e=>e.hp>0);
+  // 自動存檔
+  autosaveTimer+=dt;
+  if(autosaveTimer>=CONFIG.autosaveBattleSec){ autosaveTimer=0; saveAll(); }
+  // 波次結束
+  if(!B.queue.length&&!B.enemies.length)onWaveClear();
+}
+function onWaveClear(){
+  const B=G.battle;
+  const income=CONFIG.waveIncomeBase+G.wave*CONFIG.waveIncomePerWave;
+  B.income=income; G.funds+=income;
+  G.phase="settle";
+  const gatesText=ROUTES.slice(0,activeRoutes(G.wave)).map((rt,i)=>rt.gateName+" "+G.gates[i]+" / "+CONFIG.gateMaxHp).join("　");
+  let extra="";
+  if(G.wave===14)extra="\n中路出現了——第 15 波起，中路與中門加入戰局。";
+  G.settleTitle="第 "+G.wave+" 波結算";
+  G.settleBody="殺敵　"+B.kills+"\n漏掉的敵人　"+B.leaks+"\n獲得軍餉　"+(B.earned+income)+"（殺敵 "+B.earned+"＋固定收入 "+income+"）\n城門生命　"+gatesText+extra;
+  document.getElementById("settleTitle").textContent=G.settleTitle;
+  document.getElementById("settleBody").textContent=G.settleBody;
+  document.getElementById("settleOv").classList.remove("hidden");
+  saveAll(); refreshPanel();
+}
+function nextWaveDeploy(){
+  document.getElementById("settleOv").classList.add("hidden");
+  G.wave++;
+  // 未發動的計策保留到下一波（留在原格、不用再付軍餉，可取消退一半）；已發動的消耗掉。
+  // 伏兵留到本波結束即消失；守軍／塔的傷勢保留，佈陣時花軍餉治療／修復。
+  G.stratagems=G.stratagems.filter(st=>!st.triggered);
+  G.stratagems.forEach(st=>{ st.retained=true; });
+  G.units=G.units.filter(u=>u.kind!=="ambush");
+  G.units.forEach(u=>{ u.cd=0; });
+  G.battle=null; G.phase="deploy"; G.paused=false; projectiles=[]; fx=[];
+  if(G.wave===15&&!G.route3Revealed){
+    G.route3Revealed=true;
+    const onPath=G.units.filter(u=>u.kind==="tower"&&routeInfoAt(u.c,u.r).some(x=>x.route===2));
+    let refund=0; onPath.forEach(u=>refund+=u.invested);
+    G.units=G.units.filter(u=>!onPath.includes(u));
+    G.funds+=refund;
+    G.notice="中路出現了。"+(refund>0?"原在中路路線上的塔已拆除，退回軍餉 "+refund+"。":"")+"中門生命 "+CONFIG.gateMaxHp+"。";
+  }else G.notice="";
+  takeSnapshot(); saveAll(); refreshPanel();
+}
+function onDefeat(){
+  G.phase="defeat";
+  document.getElementById("defeatBody").textContent="城門被攻破。";
+  document.getElementById("defeatOv").classList.remove("hidden");
+  // 存檔回到本波佈陣開始（失守重來不使用戰鬥中存檔）
+  if(snapshot){ const keepSpeed=G.speed; G=deepClone(snapshot); G.speed=keepSpeed; }
+  saveAll(); refreshPanel();
+}
+
+/* ---------- 繪圖（水墨俯視） ---------- */
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+function hexPath(x,y,size){ ctx.beginPath(); for(let i=0;i<6;i++){ const a=Math.PI/180*(60*i-30); const px=x+size*Math.cos(a), py=y+size*Math.sin(a); i?ctx.lineTo(px,py):ctx.moveTo(px,py);} ctx.closePath(); }
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const grad=ctx.createLinearGradient(0,0,0,cv.height); grad.addColorStop(0,"#f5edd8"); grad.addColorStop(1,"#ecdfc2");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,cv.width,cv.height);
+  // 遠山淡墨
+  ctx.strokeStyle="rgba(90,100,110,.28)"; ctx.lineWidth=2;
+  [[60,52,180],[760,40,220],[120,596,240],[820,600,180]].forEach(m=>{
+    ctx.beginPath(); ctx.moveTo(m[0],m[1]); ctx.quadraticCurveTo(m[0]+m[2]*0.3,m[1]-34,m[0]+m[2]*0.55,m[1]-6);
+    ctx.quadraticCurveTo(m[0]+m[2]*0.75,m[1]-26,m[0]+m[2],m[1]); ctx.stroke();
+  });
+  const wave=G?G.wave:1, nRoutes=activeRoutes(wave), main=mainRoute(wave);
+  // 六角格
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const p=cellCenter(c,r), terr=terrain(c,r), onRoute=isRouteCell(c,r);
+    hexPath(p.x,p.y,HEX-1.5);
+    if(terr==="river")ctx.fillStyle=onRoute?"#a8c4c9":"#b9d2d6";
+    else if(terr==="mountain")ctx.fillStyle=onRoute?"#d8c9a4":"#ddd0ac";
+    else ctx.fillStyle=onRoute?"#e6d3a8":((c+r)%2?"#f1e6cb":"#eee0c0");
+    ctx.fill();
+    ctx.strokeStyle="rgba(110,92,60,.35)"; ctx.lineWidth=1; ctx.stroke();
+    if(terr==="river"){ ctx.strokeStyle="rgba(58,106,138,.55)"; ctx.lineWidth=1.6;
+      for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.arc(p.x-8,p.y+i*9,7,Math.PI*0.15,Math.PI*0.85); ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x+9,p.y+i*9,7,Math.PI*0.15,Math.PI*0.85); ctx.stroke(); } }
+    if(terr==="mountain"){ ctx.strokeStyle="rgba(74,64,51,.75)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(p.x-15,p.y+11); ctx.lineTo(p.x-4,p.y-12); ctx.lineTo(p.x+4,p.y+2); ctx.lineTo(p.x+11,p.y-8); ctx.lineTo(p.x+17,p.y+11); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x-4,p.y-12); ctx.lineTo(p.x-1,p.y-4); ctx.stroke(); }
+  }
+  // 路線
+  for(let ri=0;ri<nRoutes;ri++){
+    const cells=ROUTES[ri].cells;
+    ctx.beginPath(); cells.forEach((cell,i)=>{ const p=cellCenter(cell[0],cell[1]); i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y); });
+    ctx.strokeStyle=ri===main?"rgba(156,43,30,.5)":"rgba(140,110,64,.45)";
+    ctx.lineWidth=ri===main?7:5; ctx.setLineDash([10,7]); ctx.lineCap="round"; ctx.stroke(); ctx.setLineDash([]);
+    // 出兵口旗 + 主攻標記
+    const sp=cellCenter(cells[0][0],cells[0][1]);
+    ctx.fillStyle="#3a3125"; ctx.fillRect(sp.x-16,sp.y-20,2.5,26);
+    ctx.fillStyle=ri===main?"#9c2b1e":"#57492e";
+    ctx.beginPath(); ctx.moveTo(sp.x-13,sp.y-20); ctx.lineTo(sp.x+4,sp.y-14); ctx.lineTo(sp.x-13,sp.y-8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=ri===main?"#9c2b1e":"#57492e"; ctx.font="bold 15px 'Songti TC',serif"; ctx.textAlign="center";
+    ctx.fillText(ROUTES[ri].name+(ri===main?"・主攻":""),sp.x+8,sp.y+30);
+    // 城門
+    const g=cells[cells.length-1], gp=cellCenter(g[0],g[1]);
+    ctx.fillStyle="#4a4033"; ctx.fillRect(gp.x-19,gp.y-15,38,30);
+    ctx.fillStyle="#2e4a5a"; ctx.beginPath(); ctx.moveTo(gp.x-23,gp.y-15); ctx.lineTo(gp.x,gp.y-29); ctx.lineTo(gp.x+23,gp.y-15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#f3ead3"; ctx.font="bold 15px 'Songti TC',serif"; ctx.fillText("門",gp.x,gp.y+6);
+    if(G){ ctx.font="bold 13px 'Songti TC',serif"; ctx.fillStyle=G.gates[ri]<=8?"#9c2b1e":"#3a3125";
+      ctx.fillText(ROUTES[ri].gateName+" "+G.gates[ri],gp.x-6,gp.y+30); }
+  }
+  if(!G)return;
+  // 計策標記
+  G.stratagems.forEach(st=>{
+    if(st.triggered)return;
+    const p=cellCenter(st.c,st.r);
+    ctx.fillStyle="rgba(253,249,236,.9)"; ctx.strokeStyle="#9c2b1e"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(p.x+17,p.y-17,10,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="#9c2b1e"; ctx.font="bold 12px 'Songti TC',serif"; ctx.textAlign="center";
+    ctx.fillText(STRATAGEMS[st.type].ch,p.x+17,p.y-13);
+  });
+  // 擂鼓光環
+  if(G.battle)G.battle.buffs.filter(b=>G.battle.time<b.until).forEach(b=>{
+    const p=cellCenter(b.center[0],b.center[1]);
+    ctx.strokeStyle="rgba(46,74,90,.5)"; ctx.lineWidth=2; ctx.setLineDash([5,5]);
+    ctx.beginPath(); ctx.arc(p.x,p.y,HEX*3.3,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  });
+  // 單位
+  G.units.forEach(u=>{
+    const p=cellCenter(u.c,u.r);
+    const isTower=u.kind==="tower", isGate=u.kind==="gatehouse";
+    ctx.fillStyle=isTower?"#57492e":isGate?"#4a4033":u.kind==="ambush"?"#5a6e3d":"#3d5a2e";
+    ctx.strokeStyle="#2b2620"; ctx.lineWidth=1.5;
+    if(isGate){ // 水墨小城門：城牆＋門洞＋屋簷
+      ctx.fillRect(p.x-18,p.y-8,36,22); ctx.strokeRect(p.x-18,p.y-8,36,22);
+      ctx.fillStyle="#2e4a5a"; ctx.beginPath(); ctx.moveTo(p.x-21,p.y-8); ctx.lineTo(p.x,p.y-21); ctx.lineTo(p.x+21,p.y-8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#241f18"; ctx.beginPath(); ctx.arc(p.x,p.y+14,7,Math.PI,0); ctx.lineTo(p.x+7,p.y+14); ctx.lineTo(p.x-7,p.y+14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#8a7a58"; for(let i=-2;i<=2;i++)ctx.fillRect(p.x+i*7-2,p.y-12,4,4);
+    }
+    else if(isTower){ ctx.beginPath(); ctx.moveTo(p.x-15,p.y+14); ctx.lineTo(p.x-11,p.y-10); ctx.lineTo(p.x+11,p.y-10); ctx.lineTo(p.x+15,p.y+14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#2e4a5a"; ctx.beginPath(); ctx.moveTo(p.x-15,p.y-10); ctx.lineTo(p.x,p.y-22); ctx.lineTo(p.x+15,p.y-10); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(p.x,p.y-4,11,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillRect(p.x-10,p.y+5,20,9); }
+    ctx.fillStyle="#fdf6e3"; ctx.font="bold 14px 'Songti TC',serif"; ctx.textAlign="center";
+    const ch=unitDef(u).ch||"伏";
+    ctx.fillText(ch,p.x,p.y+(isTower||isGate?5:1));
+    if(u.level>1||isGate){ const lvTxt="Lv."+u.level; ctx.font="bold 11px serif";
+      const lvW=ctx.measureText(lvTxt).width+8;
+      ctx.fillStyle="rgba(253,249,236,.92)"; ctx.strokeStyle="#9c2b1e"; ctx.lineWidth=1;
+      ctx.fillRect(p.x-lvW/2,p.y+15,lvW,14); ctx.strokeRect(p.x-lvW/2,p.y+15,lvW,14);
+      ctx.fillStyle="#9c2b1e"; ctx.textAlign="center"; ctx.fillText(lvTxt,p.x,p.y+26); }
+    { const mh=u.kind==="ambush"?(u.maxHp||STRATAGEMS.ambush.hp):unitMaxHp(u);
+      bar(p.x-16,p.y-26,32,4.5,Math.max(0,(u.hp===undefined?mh:u.hp)/mh),isTower?"#57492e":"#3d5a2e");
+      ctx.fillStyle="#2b2620"; ctx.font="bold 10px serif"; ctx.textAlign="center";
+      ctx.fillText(Math.ceil(Math.max(0,u.hp===undefined?mh:u.hp))+"/"+mh,p.x,p.y-29); }
+    if(u.id===selectedId){ ctx.strokeStyle="#9c2b1e"; ctx.lineWidth=2.5; hexPath(p.x,p.y,HEX-3); ctx.stroke();
+      if(!isGate){ ctx.strokeStyle="rgba(156,43,30,.35)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(p.x,p.y,(unitRange(u)+0.35)*HEX*Math.sqrt(3)*0.92,0,Math.PI*2); ctx.stroke(); } }
+  });
+  // 拆塔進度
+  if(G.battle)G.battle.enemies.filter(e=>e.demolishTarget).forEach(e=>{
+    const tw=G.units.find(u=>u.id===e.demolishTarget); if(!tw)return;
+    const p=cellCenter(tw.c,tw.r); bar(p.x-17,p.y-40,34,5,1-unitHpRatio(tw),"#9c2b1e");
+    ctx.fillStyle="#9c2b1e"; ctx.font="bold 11px 'Songti TC',serif"; ctx.textAlign="center"; ctx.fillText("拆塔中",p.x,p.y-44);
+  });
+  // 敵人（散開擠壓、大小依種類；依 y 排序繪製，重疊時前後關係自然）
+  if(G.battle)G.battle.enemies.map(e=>({e:e,p:enemyPos(e)})).sort((a,b)=>a.p.y-b.p.y).forEach(({e,p})=>{
+    const boss=e.type==="boss", big=e.type==="siege"||boss;
+    const rad=boss?17:e.type==="siege"?14:e.type==="heavy"?13:e.type==="fast"?10:11.5;
+    ctx.fillStyle="rgba(60,45,20,.25)"; ctx.beginPath();
+    ctx.ellipse(p.x,p.y+rad*0.85,rad*0.95,rad*0.34,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=e.type==="siege"?"#6b4a2a":boss?"#7c1f14":e.type==="heavy"?"#3a3f4a":e.type==="demolisher"?"#8a5a1e":"#8a3324";
+    ctx.strokeStyle="#2b2620"; ctx.lineWidth=1.4;
+    if(e.type==="siege"){ ctx.fillRect(p.x-rad,p.y-rad+2,rad*2,rad*2-4); ctx.strokeRect(p.x-rad,p.y-rad+2,rad*2,rad*2-4);
+      ctx.beginPath(); ctx.arc(p.x-rad+5,p.y+rad,4.5,0,Math.PI*2); ctx.arc(p.x+rad-5,p.y+rad,4.5,0,Math.PI*2); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(p.x,p.y,rad,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle="#fdf6e3"; ctx.font="bold "+(boss?15:12)+"px 'Songti TC',serif"; ctx.textAlign="center";
+    ctx.fillText(ENEMIES[e.type].ch,p.x,p.y+4.5);
+    if(G.battle.time<e.burnUntil){ ctx.fillStyle="rgba(194,84,30,.85)"; ctx.beginPath(); ctx.arc(p.x+rad-2,p.y-rad+2,4,0,Math.PI*2); ctx.fill(); }
+    if(G.battle.time<e.slowUntil){ ctx.fillStyle="rgba(58,106,138,.9)"; ctx.beginPath(); ctx.arc(p.x-rad+2,p.y-rad+2,4,0,Math.PI*2); ctx.fill(); }
+    if(G.battle.time<(e.stunUntil||0)){ ctx.fillStyle="#8a6d2f"; ctx.font="bold 13px 'Songti TC',serif"; ctx.textAlign="center"; ctx.fillText("暈",p.x,p.y-rad-14); }
+    // 血條只在受傷時顯示（頭目常駐），擠成一團時不互相遮到看不清；數字只給頭目／攻城器械
+    if(e.hp<e.maxHp||boss){
+      bar(p.x-rad,p.y-rad-7,rad*2,3.5,Math.max(0,e.hp/e.maxHp),"#9c2b1e");
+      if(boss||e.type==="siege"){
+        ctx.fillStyle="#7c1f14"; ctx.font="bold 9.5px serif"; ctx.textAlign="center";
+        ctx.fillText(Math.ceil(Math.max(0,e.hp)),p.x,p.y-rad-10);
+      }
+    }
+  });
+  // 投射物與特效
+  projectiles.forEach(p=>{ ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.big?5:2.6,0,Math.PI*2); ctx.fill(); });
+  fx.forEach(f=>{
+    const k=f.t/f.ttl;
+    if(f.kind==="ring"){ ctx.strokeStyle=f.color; ctx.globalAlpha=1-k; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(f.x,f.y,f.r*k+6,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; }
+    else if(f.kind==="burst"){ ctx.strokeStyle=f.color; ctx.globalAlpha=1-k; ctx.lineWidth=2.5;
+      for(let i=0;i<6;i++){ const a=i*Math.PI/3; ctx.beginPath(); ctx.moveTo(f.x+Math.cos(a)*6,f.y+Math.sin(a)*6); ctx.lineTo(f.x+Math.cos(a)*(10+16*k),f.y+Math.sin(a)*(10+16*k)); ctx.stroke(); } ctx.globalAlpha=1; }
+    else if(f.kind==="line"){ ctx.strokeStyle=f.color; ctx.globalAlpha=1-k; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x2,f.y2); ctx.stroke(); ctx.globalAlpha=1; }
+    else if(f.kind==="log"){ const cells=ROUTES[f.route].cells; const s=f.from+(f.to-f.from)*k;
+      const i=Math.min(Math.floor(s),cells.length-2), fr=s-i;
+      const A=cellCenter(cells[i][0],cells[i][1]),B=cellCenter(cells[i+1][0],cells[i+1][1]);
+      const x=A.x+(B.x-A.x)*fr, y=A.y+(B.y-A.y)*fr;
+      ctx.fillStyle="#6b4a2a"; ctx.strokeStyle="#2b2620"; ctx.beginPath(); ctx.ellipse(x,y,15,9,k*4,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+  });
+  // 懸停
+  if(hoverCell&&screen==="game"&&G.phase==="deploy"){
+    const p=cellCenter(hoverCell[0],hoverCell[1]);
+    let ok=true;
+    if(buildMode){ ok=buildMode.kind==="tower"?canPlaceTower(hoverCell[0],hoverCell[1]):buildMode.kind==="guard"?canPlaceGuard(hoverCell[0],hoverCell[1]):buildMode.kind==="gatehouse"?canPlaceGatehouse(hoverCell[0],hoverCell[1]):canPlaceStratagem(buildMode.type,hoverCell[0],hoverCell[1]); }
+    else if(moveMode){ const u=G.units.find(x=>x.id===selectedId); ok=u?(u.kind==="tower"?canPlaceTower(hoverCell[0],hoverCell[1]):canPlaceGuard(hoverCell[0],hoverCell[1])):false; }
+    ctx.strokeStyle=ok?"rgba(61,90,46,.9)":"rgba(156,43,30,.9)"; ctx.lineWidth=2.5; hexPath(p.x,p.y,HEX-3); ctx.stroke();
+    if(buildMode&&buildMode.kind==="stratagem"&&ok){
+      stratagemCells(buildMode.type,hoverCell[0],hoverCell[1]).forEach(cl=>{ const q=cellCenter(cl[0],cl[1]);
+        ctx.fillStyle="rgba(156,43,30,.16)"; hexPath(q.x,q.y,HEX-3); ctx.fill(); });
+    }
+    if(buildMode&&buildMode.kind==="tower"&&ok){
+      const rg=TOWERS[buildMode.type].range+(terrain(hoverCell[0],hoverCell[1])==="mountain"?CONFIG.mountainRangeBonus:0);
+      ctx.strokeStyle="rgba(87,73,46,.45)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(p.x,p.y,(rg+0.35)*HEX*Math.sqrt(3)*0.92,0,Math.PI*2); ctx.stroke();
+    }
+  }
+}
+function bar(x,y,w,h,ratio,color){
+  ctx.fillStyle="rgba(43,38,32,.35)"; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle=color; ctx.fillRect(x,y,w*Math.max(0,Math.min(1,ratio)),h);
+}
+
+/* ---------- 面板 ---------- */
+const panel=document.getElementById("panel");
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function refreshHeader(){
+  if(!G){ document.getElementById("waveStat").textContent="—"; document.getElementById("fundStat").textContent="軍餉 —"; document.getElementById("gateStat").innerHTML=""; return; }
+  const phaseName=G.phase==="deploy"?"佈陣":G.phase==="battle"?(G.paused?"暫停":"交戰"):"結算";
+  document.getElementById("waveStat").innerHTML="第 "+G.wave+" 波 <small>"+phaseName+"</small>";
+  document.getElementById("fundStat").textContent="軍餉 "+G.funds;
+  document.getElementById("gateStat").innerHTML=ROUTES.slice(0,activeRoutes(G.wave)).map((rt,i)=>
+    '<span class="gateChip">'+rt.gateName+' <b>'+G.gates[i]+'</b>/'+CONFIG.gateMaxHp+'</span>').join("");
+}
+function previewText(){
+  const comp=waveComposition(G.wave), main=mainRoute(G.wave);
+  return comp.map((list,ri)=>{
+    const counts={}; list.forEach(t=>counts[t]=(counts[t]||0)+1);
+    const parts=Object.keys(counts).map(t=>ENEMIES[t].name+"×"+counts[t]).join("、");
+    return ROUTES[ri].name+(ri===main?"【主攻】":"")+"："+parts;
+  }).join("\n")+"\n敵軍成群壓上（主攻路群更大），擋住擠成團再用群傷清。";
+}
+function infoText(){
+  if(buildMode){
+    const {kind,type}=buildMode;
+    if(kind==="tower"){ const d=TOWERS[type]; return d.name+"　軍餉 "+d.cost+"（河流 +"+Math.round(CONFIG.riverTowerSurcharge*100)+"%）\n射程 "+d.range+" 格（山地 +"+CONFIG.mountainRangeBonus+"）・傷害 "+d.dmg+"・攻擊間隔 "+d.cd+" 秒\n"+d.desc+"\n點地圖空地放置，點按鈕取消。"; }
+    if(kind==="guard"){ const d=GUARDS[type]; return d.name+"　軍餉 "+d.cost+"\n生命 "+d.hp+"・傷害 "+d.dmg+"・射程 "+d.range+"\n"+d.desc+"\n點路線格駐守，點按鈕取消。"; }
+    if(kind==="gatehouse"){ const d=GATEHOUSE; return d.name+"　軍餉 "+d.cost+"\n耐久 "+d.hp+"・不攻擊\n"+d.desc+"\n點路線格建造（不能蓋城門格），點按鈕取消。"; }
+    const d=STRATAGEMS[type]; return d.name+"　軍餉 "+d.cost+"\n"+d.desc+"\n開戰後條件達成自動發動；同格可疊加。點按鈕取消。";
+  }
+  if(moveMode)return "移動中：點目標格（免費）。";
+  const u=G.units.find(x=>x.id===selectedId);
+  if(u){
+    const d=unitDef(u), isArrowTower=u.kind==="tower"&&u.type==="arrowTower", isGate=u.kind==="gatehouse";
+    const next={...u,level:u.level+1}; // 下一級數值（攻擊、耐久／生命、射程、目標數）
+    let s=d.name+"（Lv."+u.level+"）";
+    if(isGate)s+="\n不攻擊・擋住路線（敵人須打掉它才能前進）";
+    else{
+      s+="\n射程 "+unitRange(u)+" 格・攻擊力 "+fmtStat(unitDmg(u))+" → Lv."+next.level+" 攻擊力 "+fmtStat(d.dmg*statMulForLevel(next.level))+"・攻擊間隔 "+d.cd+" 秒";
+      if(unitRange(next)!==unitRange(u))s+="\nLv."+next.level+" 射程 "+unitRange(next)+" 格";
+      if(isArrowTower)s+="\n同時射擊 "+unitTargets(u)+" 名敵人 → Lv."+next.level+" "+unitTargets(next)+" 名";
+      else s+="\n"+d.desc;
+      if(u.type==="fireOil")s+="\n灼燒 "+fmtStat(d.burnDps*statMulForLevel(u.level))+"/秒＋生命上限 "+fmtStat(fireBurnPctForLevel(u.level)*100)+"%/秒 → Lv."+next.level+" "+fmtStat(d.burnDps*statMulForLevel(next.level))+"/秒＋"+fmtStat(fireBurnPctForLevel(next.level)*100)+"%/秒（"+CONFIG.fireBurnSec+" 秒，可刷新不可疊加）";
+      if(u.type==="bedCross")s+="\n穿透最多 "+bedPierceCapForLevel(u.level)+" 名 → Lv."+next.level+" "+bedPierceCapForLevel(next.level)+" 名，後方傷害逐個 ×"+CONFIG.bedPierceFalloff;
+      if(u.type==="catapult")s+="\n爆炸半徑 "+catapultSplashCellsForLevel(u.level)+" 格 → Lv."+next.level+" "+catapultSplashCellsForLevel(next.level)+" 格（中心全額、邊緣 "+Math.round(CONFIG.catapultEdgeFactor*100)+"%）";
+    }
+    s+="\n"+(u.kind==="guard"?"生命 ":"耐久 ")+Math.ceil(u.hp===undefined?unitMaxHp(u):u.hp)+" / "+unitMaxHp(u)+" → Lv."+next.level+" 上限 "+unitMaxHp(next);
+    s+="\n升 Lv."+next.level+" 費用 "+upgradeCostFor(u)+" 軍餉（升級無上限）";
+    if(terrain(u.c,u.r)==="mountain"&&u.kind==="tower")s+="\n山地射程 +"+CONFIG.mountainRangeBonus;
+    if(terrain(u.c,u.r)==="river")s+="\n位於河流";
+    else if(terrain(u.c,u.r)==="mountain"&&isGate)s+="\n位於山地路段";
+    return s;
+  }
+  if(selectedGate!==null)return ROUTES[selectedGate].gateName+"　生命 "+G.gates[selectedGate]+" / "+CONFIG.gateMaxHp+"\n修復每點軍餉 "+CONFIG.repairCostPerHp+"。";
+  if(G.notice)return G.notice;
+  return "敵軍會成群擠壓前進、快兵會超車；用守軍／關隘擋住讓他們擠成一團，再以投石、火油、計策群傷清團（擋路者會被圍攻，記得修復）。\n點塔、守軍、關隘或城門查看；選右側項目後點地圖佈置。";
+}
+function refreshPanel(){
+  needsDraw=true;
+  refreshHeader();
+  document.getElementById("topBar").style.display=screen==="game"?"flex":"none";
+  panel.style.display=screen==="game"?"block":"none";
+  if(screen!=="game"||!G){ panel.innerHTML=""; return; }
+  let h="";
+  if(G.phase==="deploy"){
+    h+="<h3>塔</h3><div class='grid'>"+Object.keys(TOWERS).map(t=>{
+      const d=TOWERS[t], sel=buildMode&&buildMode.kind==="tower"&&buildMode.type===t;
+      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='tower:"+t+"' "+(G.funds<d.cost?"disabled":"")+">"+d.name+"<small>軍餉 "+d.cost+"</small></button>";
+    }).join("")+"</div>";
+    h+="<h3>守軍（站路線）</h3><div class='grid'>"+Object.keys(GUARDS).map(t=>{
+      const d=GUARDS[t], sel=buildMode&&buildMode.kind==="guard"&&buildMode.type===t;
+      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='guard:"+t+"' "+(G.funds<d.cost?"disabled":"")+">"+d.name+"<small>軍餉 "+d.cost+"</small></button>";
+    }).join("")+"</div>";
+    h+="<h3>建築（站路線）</h3><div class='grid'>"
+      +"<button class='buildBtn"+(buildMode&&buildMode.kind==="gatehouse"?" sel":"")+"' data-build='gatehouse:gatehouse' "+(G.funds<GATEHOUSE.cost?"disabled":"")+">"+GATEHOUSE.name+"<small>軍餉 "+GATEHOUSE.cost+"・耐久 "+GATEHOUSE.hp+"</small></button>"
+      +"</div>";
+    h+="<h3>計策（本波）</h3><div class='grid'>"+Object.keys(STRATAGEMS).map(t=>{
+      const d=STRATAGEMS[t], sel=buildMode&&buildMode.kind==="stratagem"&&buildMode.type===t;
+      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='stratagem:"+t+"' "+(G.funds<d.cost?"disabled":"")+">"+d.name+"<small>軍餉 "+d.cost+"</small></button>";
+    }).join("")+"</div>";
+    if(G.stratagems.length){
+      h+="<h3>已準備計策</h3>"+G.stratagems.map(st=>{
+        const refund=st.retained?Math.floor(STRATAGEMS[st.type].cost/2):STRATAGEMS[st.type].cost;
+        return "<div class='rowBtns' style='grid-template-columns:1fr auto;align-items:center;'>"
+          +"<span style='font-size:13.5px;'>"+STRATAGEMS[st.type].name+(st.retained?"（保留中）":"")+"</span>"
+          +"<button class='actBtn' data-cancel-strat='"+st.id+"'>取消（退 "+refund+"）</button></div>";
+      }).join("");
+    }
+    h+="<h3>軍情</h3><div id='infoBox'>"+esc(infoText())+"</div>";
+    const u=G.units.find(x=>x.id===selectedId);
+    if(u&&!buildMode){
+      const upCost=upgradeCostFor(u); // 升級無上限：按鈕永遠存在，軍餉不足變灰並顯示費用
+      const rc=repairCost(u), isGate=u.kind==="gatehouse";
+      h+="<div class='rowBtns'>"
+        +"<button class='actBtn' id='upBtn' "+(G.funds<upCost?"disabled":"")+">升級 Lv."+(u.level+1)+"（"+upCost+"）</button>"
+        +(isGate?"<button class='actBtn' disabled>建築不可移動</button>"
+                :"<button class='actBtn' id='moveBtn'>"+(moveMode?"取消移動":"移動（免費）")+"</button>")
+        +"<button class='actBtn' id='repairBtn' "+(rc.missing<=0||G.funds<1?"disabled":"")+">"+(u.kind==="guard"?"治療":"修復耐久")+(rc.missing>0?"（滿 "+rc.full+"）":"（已滿）")+"</button>"
+        +"<button class='actBtn' id='sellBtn'>出售（退 "+sellValue(u)+"）</button>"
+        +"</div>";
+      if(!isGate){ // 替換維持暫行（變新種類一級）；關隘不替換
+        const others=Object.keys(u.kind==="tower"?TOWERS:GUARDS).filter(t=>t!==u.type);
+        h+="<h3>替換為</h3><div class='grid'>"+others.map(t=>{
+          const q=replaceQuote(u,t), d=u.kind==="tower"?TOWERS[t]:GUARDS[t];
+          const label=q.pay>0?"補 "+q.pay:q.refund>0?"退 "+q.refund:"免補";
+          return "<button class='buildBtn' data-replace='"+t+"' "+(G.funds<q.pay?"disabled":"")+">"+d.name+"<small>"+label+"</small></button>";
+        }).join("")+"</div>";
+      }
+    }
+    if(selectedGate!==null&&!buildMode){
+      const missing=CONFIG.gateMaxHp-G.gates[selectedGate];
+      h+="<div class='rowBtns'>"
+        +"<button class='actBtn' id='rep1' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">修復 +1（"+CONFIG.repairCostPerHp+"）</button>"
+        +"<button class='actBtn' id='rep5' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">修復 +5（"+CONFIG.repairCostPerHp*5+"）</button>"
+        +"<button class='actBtn' id='repFull' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">修滿（"+missing*CONFIG.repairCostPerHp+"）</button>"
+        +"</div>";
+    }
+    h+="<h3>第 "+G.wave+" 波預告</h3><div id='preview'>"+esc(previewText())+"</div>";
+    const raq=repairAllQuote();
+    h+="<button id='repairAllBtn' "+(raq.missing<=0||G.funds<raq.cost?"disabled":"")+">一鍵修復全部"
+      +(raq.missing<=0?"（已全滿）":"（軍餉 "+raq.cost+"）")+"</button>";
+    h+="<button id='startBtn'>開戰</button>";
+  }else if(G.phase==="battle"){
+    const B=G.battle;
+    h+="<h3>交戰中</h3><div id='infoBox'>殺敵 "+B.kills+"　漏掉 "+B.leaks+"\n場上敵人 "+B.enemies.length+"　待出 "+B.queue.length+"\n本波已得軍餉 "+B.earned+(skipNotice?"\n"+esc(skipNotice):"")+"</div>";
+    h+="<h3>速度</h3><div class='speedRow'>"
+      +[1,2,3].map(s=>"<button data-speed='"+s+"' class='"+(G.speed===s?"sel":"")+"' "+(skipping?"disabled":"")+">"+s+" 倍</button>").join("")
+      +"<button id='pauseBtn' "+(skipping?"disabled":"")+">"+(G.paused?"繼續":"暫停")+"</button></div>";
+    // 直接看結果只在戰鬥面板（佈陣不放、暫停選單不放）；暫停中停用，暫停只能繼續／調速度／回主選單
+    h+="<button id='skipBtn' "+(skipping||G.paused?"disabled":"")+">"+(skipping?(ffIsSkip?"結算中…":"推進中…"):"直接看結果")+"</button>";
+    if(G.paused)h+="<div class='rowBtns'><button class='actBtn' id='battleMenuBtn'>回主選單（存檔）</button></div>";
+  }else{
+    h+="<h3>軍情</h3><div id='infoBox'>"+esc(infoText())+"</div>";
+  }
+  panel.innerHTML=h;
+  panel.querySelectorAll("[data-build]").forEach(btn=>btn.addEventListener("click",()=>{
+    const parts=btn.dataset.build.split(":");
+    if(buildMode&&buildMode.kind===parts[0]&&buildMode.type===parts[1])buildMode=null;
+    else { buildMode={kind:parts[0],type:parts[1]}; moveMode=false; }
+    refreshPanel();
+  }));
+  panel.querySelectorAll("[data-speed]").forEach(btn=>btn.addEventListener("click",()=>{ G.speed=+btn.dataset.speed; syncPauseSpeed(); refreshPanel(); }));
+  const bind=(id,fn)=>{ const el=document.getElementById(id); if(el)el.addEventListener("click",fn); };
+  bind("startBtn",startBattle);
+  bind("repairAllBtn",repairAll);
+  bind("upBtn",upgradeSelected);
+  bind("sellBtn",sellSelected);
+  bind("moveBtn",()=>{ moveMode=!moveMode; refreshPanel(); });
+  bind("rep1",()=>repairGate(selectedGate,1));
+  bind("rep5",()=>repairGate(selectedGate,5));
+  bind("repFull",()=>repairGate(selectedGate,CONFIG.gateMaxHp));
+  panel.querySelectorAll("[data-cancel-strat]").forEach(btn=>btn.addEventListener("click",()=>cancelStratagem(+btn.dataset.cancelStrat)));
+  panel.querySelectorAll("[data-replace]").forEach(btn=>btn.addEventListener("click",()=>replaceSelected(btn.dataset.replace)));
+  bind("repairBtn",repairSelected);
+  bind("pauseBtn",()=>setPaused(!G.paused));
+  bind("skipBtn",skipToResult);
+  bind("battleMenuBtn",pauseToMenu);
+}
+function syncPauseSpeed(){
+  document.querySelectorAll(".pSpeed").forEach(b=>b.classList.toggle("sel",G&&+b.dataset.speed===G.speed));
+}
+function setPaused(p){
+  if(skipping||!G||G.phase!=="battle")return;
+  G.paused=p;
+  document.getElementById("pauseOv").classList.toggle("hidden",!p);
+  syncPauseSpeed(); refreshPanel();
+}
+function pauseToMenu(){
+  if(skipping)return;
+  if(G&&G.phase==="battle"){ G.paused=true; saveAll(); }
+  document.getElementById("pauseOv").classList.add("hidden");
+  showMenu();
+}
+function showMenu(){
+  screen="menu";
+  const save=loadSave();
+  document.getElementById("continueBtn").disabled=!save;
+  document.getElementById("menuOv").classList.remove("hidden");
+  document.getElementById("quitOv").classList.add("hidden");
+  document.getElementById("settleOv").classList.add("hidden");
+  document.getElementById("defeatOv").classList.add("hidden");
+  document.getElementById("pauseOv").classList.add("hidden");
+  if(!G&&save){ G=save.current; snapshot=save.snapshot; }
+  refreshPanel();
+}
+function enterGame(){
+  screen="game";
+  document.getElementById("menuOv").classList.add("hidden");
+  document.getElementById("quitOv").classList.add("hidden");
+  buildMode=null; moveMode=false; selectedId=null; selectedGate=null; projectiles=[]; fx=[];
+  if(G.phase==="battle"){ G.paused=true; document.getElementById("pauseOv").classList.remove("hidden"); syncPauseSpeed(); }
+  else document.getElementById("pauseOv").classList.add("hidden");
+  if(G.phase==="settle"){
+    document.getElementById("settleTitle").textContent=G.settleTitle||("第 "+G.wave+" 波結算");
+    document.getElementById("settleBody").textContent=G.settleBody||"";
+    document.getElementById("settleOv").classList.remove("hidden");
+  }
+  if(G.phase==="defeat"){ G.phase="deploy"; G.battle=null; }
+  refreshPanel();
+}
+
+/* ---------- 事件 ---------- */
+function canvasCell(ev){
+  const rect=cv.getBoundingClientRect();
+  const x=(ev.clientX-rect.left)*cv.width/rect.width, y=(ev.clientY-rect.top)*cv.height/rect.height;
+  let best=null,bd=1e9;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ const p=cellCenter(c,r); const d=Math.hypot(p.x-x,p.y-y); if(d<bd){bd=d;best=[c,r];} }
+  return bd<HEX*1.05?best:null;
+}
+cv.addEventListener("mousemove",ev=>{ const c=canvasCell(ev);
+  if(JSON.stringify(c)!==JSON.stringify(hoverCell)){ hoverCell=c; needsDraw=true; } });
+cv.addEventListener("mouseleave",()=>{ hoverCell=null; needsDraw=true; });
+cv.addEventListener("click",ev=>{
+  if(screen!=="game"||!G||G.phase!=="deploy")return;
+  const cell=canvasCell(ev); if(cell)placeAt(cell[0],cell[1]);
+});
+document.getElementById("newBtn").addEventListener("click",()=>{
+  // 設計明文：新局直接覆蓋舊存檔、不跳確認；這是唯一允許覆蓋深進度存檔的路徑。
+  forceOverwriteSave=true;
+  G=newGameState(); takeSnapshot(); saveAll();
+  forceOverwriteSave=false;
+  enterGame();
+});
+document.getElementById("continueBtn").addEventListener("click",()=>{
+  const save=loadSave(); if(!save)return;
+  G=save.current; snapshot=save.snapshot; enterGame();
+});
+document.getElementById("quitBtn").addEventListener("click",()=>{
+  if(G)saveAll();
+  document.getElementById("menuOv").classList.add("hidden");
+  document.getElementById("quitOv").classList.remove("hidden");
+});
+document.getElementById("quitBackBtn").addEventListener("click",showMenu);
+document.getElementById("pauseResumeBtn").addEventListener("click",()=>setPaused(false));
+document.getElementById("pauseMenuBtn").addEventListener("click",pauseToMenu);
+document.querySelectorAll(".pSpeed").forEach(b=>b.addEventListener("click",()=>{ if(G){G.speed=+b.dataset.speed; syncPauseSpeed(); refreshPanel();} }));
+document.getElementById("settleBtn").addEventListener("click",nextWaveDeploy);
+document.getElementById("retryBtn").addEventListener("click",()=>{
+  document.getElementById("defeatOv").classList.add("hidden");
+  enterGame();
+});
+window.addEventListener("beforeunload",()=>{ if(G&&screen==="game")saveAll(); });
+
+/* ---------- 主迴圈 ---------- */
+function loop(ts){
+  requestAnimationFrame(loop);
+  const rawDt=lastTs?(ts-lastTs)/1000:0; lastTs=ts;
+  const dt=Math.min(0.05,rawDt||0);
+  if(screen==="game"&&G&&G.phase==="battle"&&!G.paused&&!skipping){
+    if(rawDt>0.25){
+      // 切換界面（頁面隱藏／視窗失焦）期間 rAF 停止、戰鬥不自動暫停：
+      // 回來時依離開的實際時間×速度倍率補跑，補到結算／失守就停（手動暫停與佈陣不補跑）。
+      fastForward(rawDt*G.speed,false);
+    }else{
+      let remain=dt*G.speed;
+      while(remain>0&&G.phase==="battle"){ const step=Math.min(remain,0.033); updateBattle(step); remain-=step; }
+      // 更新交戰資訊（節流）
+      if(!loop.acc||ts-loop.acc>400){ loop.acc=ts; refreshPanel(); }
+    }
+  }
+  fx=fx.filter(f=>{ f.t+=dt; return f.t<f.ttl; });
+  // 快速模擬期間不每幀重繪（進度畫面由 skipToResult 每 250ms 觸發一次），把時間留給模擬
+  const animating=!skipping&&((screen==="game"&&G&&G.phase==="battle"&&!G.paused)||fx.length>0||projectiles.length>0);
+  if(animating||needsDraw){ draw(); needsDraw=animating; }
+}
+showMenu();
+draw(); needsDraw=false;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

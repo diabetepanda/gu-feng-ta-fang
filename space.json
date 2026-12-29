@@ -1,0 +1,8 @@
+{
+  "description": "一款古風戰爭題材的六角格回合制塔防遊戲，玩家佈陣塔、守軍與計策，防守多路進攻的敵人與城門。",
+  "entry": "index.html",
+  "name": "古風塔防（未定名）",
+  "platformVersion": 15,
+  "runtime": "static",
+  "slug": "gu-feng-ta-fang-wei-ding-ming"
+}
