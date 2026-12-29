@@ -60,12 +60,47 @@
   .menuBtn:hover:not(:disabled){background:#9c2b1e;color:#fdf6e3;border-color:#7c1f14;}
   .menuBtn:disabled{opacity:.38;cursor:not-allowed;}
   .settleTable{font-size:17px;line-height:2;background:rgba(253,249,236,.9);border:1px solid #b3a075;border-radius:10px;padding:12px 30px;margin-bottom:14px;white-space:pre-line;text-align:left;}
+  .langRow{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0 12px;font-size:13px;color:#6d5f45;}
+  aside .langRow{justify-content:flex-end;margin:0 0 4px;}
+  .langBtn{background:#fdf9ec;border:1px solid #8a7a58;border-radius:999px;padding:3px 14px;font-size:13px;min-height:28px;color:#2b2620;}
+  .langBtn.sel{background:#9c2b1e;color:#fdf6e3;border-color:#7c1f14;font-weight:700;}
+  #menuTitle{margin:0 0 2px;font-size:27px;letter-spacing:.3em;text-indent:.3em;color:#3a3125;}
+  #menuSub{margin:0 0 14px;font-size:14px;color:#6d5f45;letter-spacing:.15em;}
+  body.en{font-family:Georgia,"Songti TC","Noto Serif TC",serif;}
+  body.en #menuTitle{letter-spacing:.04em;text-indent:0;font-size:25px;}
+  body.en #menuSub{letter-spacing:.06em;}
+  body.en .seal{font-size:17px;letter-spacing:.02em;}
+  body.en .menuBtn{letter-spacing:.06em;text-indent:0;font-size:18px;width:250px;}
+  body.en .overlay h2{letter-spacing:.06em;text-indent:0;}
+  body.en aside h3{letter-spacing:.05em;}
+  body.en .buildBtn{font-size:12.5px;line-height:1.2;overflow-wrap:break-word;padding:5px 3px;}
+  body.en .buildBtn small{font-size:10.5px;}
+  body.en .actBtn{font-size:13px;overflow-wrap:break-word;}
+  body.en #startBtn{letter-spacing:.12em;text-indent:0;padding-left:0;font-size:20px;}
+  body.en #skipBtn{letter-spacing:.05em;text-indent:0;font-size:18px;}
+  body.en #repairAllBtn{letter-spacing:.03em;font-size:16px;}
+  body.en .stat{letter-spacing:0;}
+  body.en .gateChip{font-size:13px;}
   @media (max-width:900px){
     main{flex-direction:column;}
     aside{flex:1 1 auto;width:100%;}
     .stat{font-size:15px;}
+    .overlay{justify-content:flex-start;overflow-y:auto;padding:10px 14px;}
     .overlay h2{font-size:23px;}
-    .menuBtn{width:190px;font-size:18px;}
+    .menuBtn{width:220px;font-size:18px;padding:8px 0;margin:4px 0;}
+    #menuTitle{font-size:21px;}
+    body.en #menuTitle{font-size:20px;}
+    #menuSub{margin-bottom:6px;font-size:12.5px;}
+    .overlay .seal{width:46px;height:46px;font-size:22px;margin-bottom:8px;}
+    body.en .seal{font-size:12px;}
+    .langRow{margin-bottom:6px;}
+  }
+  @media (max-width:600px){
+    .overlay .seal{display:none;}
+    #menuTitle{font-size:19px;}
+    body.en #menuTitle{font-size:18px;}
+    .menuBtn{padding:6px 0;font-size:16.5px;}
+    body.en .menuBtn{font-size:16px;width:230px;}
   }
 </style>
 </head>
@@ -81,18 +116,22 @@
     <div id="boardWrap">
       <canvas id="cv" width="1020" height="575"></canvas>
       <div class="overlay" id="menuOv">
-        <div class="seal">守</div>
+        <h2 id="menuTitle">古風塔防（未定名）</h2>
+        <p id="menuSub">水墨六角格塔防</p>
+        <div class="seal" id="sealMenu">守</div>
+        <div class="langRow" id="menuLang"></div>
         <button class="menuBtn" id="continueBtn">繼續</button>
         <button class="menuBtn" id="newBtn">新局</button>
         <button class="menuBtn" id="quitBtn">離開</button>
       </div>
       <div class="overlay hidden" id="quitOv">
-        <div class="seal">歸</div>
-        <p>進度已存檔。</p>
+        <div class="seal" id="sealQuit">歸</div>
+        <p id="quitSaved">進度已存檔。</p>
         <button class="menuBtn" id="quitBackBtn">回主選單</button>
       </div>
       <div class="overlay hidden" id="pauseOv">
-        <h2>暫停</h2>
+        <h2 id="pauseTitle">暫停</h2>
+        <div class="langRow" id="pauseLang"></div>
         <div class="speedRow" style="width:280px;margin-bottom:12px;">
           <button data-speed="1" class="pSpeed">1 倍</button>
           <button data-speed="2" class="pSpeed">2 倍</button>
@@ -107,8 +146,8 @@
         <button class="menuBtn" id="settleBtn">下一波佈陣</button>
       </div>
       <div class="overlay hidden" id="defeatOv">
-        <div class="seal">陷</div>
-        <h2>城門失守</h2>
+        <div class="seal" id="sealDefeat">陷</div>
+        <h2 id="defeatTitle">城門失守</h2>
         <p id="defeatBody"></p>
         <button class="menuBtn" id="retryBtn">本波佈陣重來</button>
       </div>
@@ -119,6 +158,164 @@
 
 <script>
 "use strict";
+/* ---------- 雙語介面（中／EN）----------
+   語言選擇存獨立鍵，不混入遊戲存檔；第一次開啟依瀏覽器語言判斷
+   （中文瀏覽器預設繁體中文、其他預設英文），之後記住玩家選擇。 */
+const LANG_KEY="gufeng-td-lang";
+let LANG=(function(){
+  try{ const v=localStorage.getItem(LANG_KEY); if(v==="zh"||v==="en")return v; }catch(e){}
+  const nav=(navigator.language||"").toLowerCase();
+  return nav.indexOf("zh")===0?"zh":"en";
+})();
+const STR={
+zh:{title:"古風塔防（未定名）",menuTitle:"古風塔防（未定名）",menuSub:"水墨六角格塔防",
+ sealMenu:"守",sealQuit:"歸",sealDefeat:"陷",language:"語言",
+ continueGame:"繼續",newGame:"新局",quit:"離開",savedProgress:"進度已存檔。",backMenu:"回主選單",
+ paused:"暫停",resume:"繼續",pause:"暫停",settle:"結算",nextWaveDeploy:"下一波佈陣",
+ gateFallen:"城門失守",gateBreached:"城門被攻破。",retryWave:"本波佈陣重來",
+ speedX:"{n} 倍",savedAt:"已存檔 {time}",saveFailed:"存檔失敗（瀏覽器儲存不可用）",
+ provisions:"軍餉",wavePhase:"第 {n} 波",phaseDeploy:"佈陣",phaseBattle:"交戰",phasePaused:"暫停",phaseSettle:"結算",
+ mainAttack:"主攻",previewMain:"【主攻】",previewColon:"：",previewSep:"、",
+ previewNote:"敵軍成群壓上（主攻路群更大），擋住擠成團再用群傷清。",
+ infoTower:"{name}　軍餉 {cost}（河流 +{surcharge}%）\n射程 {range} 格（山地 +{mtn}）・傷害 {dmg}・攻擊間隔 {cd} 秒\n{desc}\n點地圖空地放置，點按鈕取消。",
+ infoGuard:"{name}　軍餉 {cost}\n生命 {hp}・傷害 {dmg}・射程 {range}\n{desc}\n點路線格駐守，點按鈕取消。",
+ infoGatehouse:"{name}　軍餉 {cost}\n耐久 {hp}・不攻擊\n{desc}\n點路線格建造（不能蓋城門格），點按鈕取消。",
+ infoStrat:"{name}　軍餉 {cost}\n{desc}\n開戰後條件達成自動發動；同格可疊加。點按鈕取消。",
+ moving:"移動中：點目標格（免費）。",
+ gateNoAttack:"\n不攻擊・擋住路線（敵人須打掉它才能前進）",
+ unitStats:"\n射程 {range} 格・攻擊力 {dmg} → Lv.{next} 攻擊力 {nextDmg}・攻擊間隔 {cd} 秒",
+ unitRangeNext:"\nLv.{next} 射程 {range} 格",
+ arrowTargetsLine:"\n同時射擊 {n} 名敵人 → Lv.{next} {m} 名",
+ fireBurnLine:"\n灼燒 {dps}/秒＋生命上限 {pct}%/秒 → Lv.{next} {nextDps}/秒＋{nextPct}%/秒（{sec} 秒，可刷新不可疊加）",
+ bedPierceLine:"\n穿透最多 {n} 名 → Lv.{next} {m} 名，後方傷害逐個 ×{falloff}",
+ catapultLine:"\n爆炸半徑 {r} 格 → Lv.{next} {nr} 格（中心全額、邊緣 {edge}%）",
+ hpLineGuard:"\n生命 {hp} / {max} → Lv.{next} 上限 {nextMax}",
+ hpLineDur:"\n耐久 {hp} / {max} → Lv.{next} 上限 {nextMax}",
+ upgradeLine:"\n升 Lv.{next} 費用 {cost} 軍餉（升級無上限）",
+ mountainRange:"\n山地射程 +{n}",onRiver:"\n位於河流",onMountainRoad:"\n位於山地路段",
+ gateInfo:"{name}　生命 {hp} / {max}\n修復每點軍餉 {cost}。",
+ defaultInfo:"敵軍會成群擠壓前進、快兵會超車；用守軍／關隘擋住讓他們擠成一團，再以投石、火油、計策群傷清團（擋路者會被圍攻，記得修復）。\n點塔、守軍、關隘或城門查看；選右側項目後點地圖佈置。",
+ route3Notice:"中路出現了。{refund}中門生命 {hp}。",
+ route3Refund:"原在中路路線上的塔已拆除，退回軍餉 {n}。",
+ towersHead:"塔",guardsHead:"守軍（站路線）",buildingsHead:"建築（站路線）",
+ stratHead:"計策（本波）",preparedHead:"已準備計策",fieldReport:"軍情",replaceHead:"替換為",
+ previewHead:"第 {n} 波預告",battleHead:"交戰中",speedHead:"速度",
+ costSmall:"軍餉 {cost}",gatehouseSmall:"軍餉 {cost}・耐久 {hp}",
+ retained:"（保留中）",cancelRefund:"取消（退 {n}）",
+ upgradeBtn:"升級 Lv.{n}（{cost}）",cantMove:"建築不可移動",
+ moveBtn:"移動（免費）",cancelMove:"取消移動",
+ healBtn:"治療",repairBtn:"修復耐久",fullSuffix:"（滿 {n}）",fullDone:"（已滿）",
+ sellBtn:"出售（退 {n}）",payLabel:"補 {n}",refundLabel:"退 {n}",freeLabel:"免補",
+ repairPlus:"修復 +{n}（{cost}）",repairFullBtn:"修滿（{cost}）",
+ repairAll:"一鍵修復全部",repairAllFull:"（已全滿）",repairAllCost:"（軍餉 {cost}）",
+ startBattle:"開戰",
+ battleInfo:"殺敵 {kills}　漏掉 {leaks}\n場上敵人 {alive}　待出 {queued}\n本波已得軍餉 {earned}",
+ skipResult:"直接看結果",resolving:"結算中…",advancing:"推進中…",
+ backMenuSave:"回主選單（存檔）",
+ skipTooLong:"戰鬥過長，已停在目前進度，請繼續正常戰鬥。",
+ settleTitle:"第 {n} 波結算",
+ settleBody:"殺敵　{kills}\n漏掉的敵人　{leaks}\n獲得軍餉　{total}（殺敵 {earned}＋固定收入 {income}）\n城門生命　{gates}",
+ route3Soon:"\n中路出現了——第 15 波起，中路與中門加入戰局。",
+ dismantling:"拆塔中",stunned:"暈",gateGlyph:"門"},
+en:{title:"Gu Feng Ta Fang — Ink Hex Tower Defense",menuTitle:"Gu Feng Ta Fang",menuSub:"Ink Hex Tower Defense · 古風塔防",
+ sealMenu:"Hold",sealQuit:"Home",sealDefeat:"Fallen",language:"Language",
+ continueGame:"Continue",newGame:"New Game",quit:"Quit",savedProgress:"Progress saved.",backMenu:"Back to Menu",
+ paused:"Paused",resume:"Resume",pause:"Pause",settle:"Results",nextWaveDeploy:"Deploy Next Wave",
+ gateFallen:"City Gate Fallen",gateBreached:"The City Gate has been breached.",retryWave:"Retry This Wave",
+ speedX:"{n}×",savedAt:"Saved {time}",saveFailed:"Save failed (browser storage unavailable)",
+ provisions:"Provisions",wavePhase:"Wave {n}",phaseDeploy:"Deployment",phaseBattle:"Battle",phasePaused:"Paused",phaseSettle:"Results",
+ mainAttack:"Main Attack",previewMain:"[Main Attack]",previewColon:": ",previewSep:", ",
+ previewNote:"Enemies advance in pressing crowds (bigger groups on the Main Attack road). Block them into a pile, then clear with area damage.",
+ infoTower:"{name} · Provisions {cost} (river +{surcharge}%)\nRange {range} tiles (mountain +{mtn}) · Damage {dmg} · Attack every {cd}s\n{desc}\nClick an empty tile to place; click the button again to cancel.",
+ infoGuard:"{name} · Provisions {cost}\nHP {hp} · Damage {dmg} · Range {range}\n{desc}\nClick a road tile to station; click the button again to cancel.",
+ infoGatehouse:"{name} · Provisions {cost}\nDurability {hp} · Doesn't attack\n{desc}\nClick a road tile to build (not on a City Gate tile); click the button again to cancel.",
+ infoStrat:"{name} · Provisions {cost}\n{desc}\nTriggers automatically once its condition is met in battle; can stack on one tile. Click the button again to cancel.",
+ moving:"Moving: click the destination tile (free).",
+ gateNoAttack:"\nDoesn't attack · blocks the road (enemies must destroy it to advance)",
+ unitStats:"\nRange {range} tiles · Attack {dmg} → Lv.{next} Attack {nextDmg} · Attack every {cd}s",
+ unitRangeNext:"\nLv.{next} Range {range} tiles",
+ arrowTargetsLine:"\nShoots {n} enemies at once → Lv.{next} {m}",
+ fireBurnLine:"\nBurn {dps}/s + {pct}% of max HP/s → Lv.{next} {nextDps}/s + {nextPct}%/s ({sec}s, refreshes, doesn't stack)",
+ bedPierceLine:"\nPierces up to {n} enemies → Lv.{next} {m}; damage ×{falloff} per enemy after the first",
+ catapultLine:"\nBlast radius {r} tiles → Lv.{next} {nr} tiles (full at center, {edge}% at edge)",
+ hpLineGuard:"\nHP {hp} / {max} → Lv.{next} max {nextMax}",
+ hpLineDur:"\nDurability {hp} / {max} → Lv.{next} max {nextMax}",
+ upgradeLine:"\nUpgrade to Lv.{next}: {cost} Provisions (no level cap)",
+ mountainRange:"\nMountain range +{n}",onRiver:"\nOn a river tile",onMountainRoad:"\nOn a mountain road tile",
+ gateInfo:"{name} · HP {hp} / {max}\nRepair costs {cost} Provisions per point.",
+ defaultInfo:"Enemies advance in pressing crowds, and runners overtake slower troops. Block them with guards or a Gatehouse so they bunch up, then clear the pile with catapults, fire oil and stratagems (blockers get swarmed — remember to repair).\nClick a tower, guard, Gatehouse or City Gate to inspect it; pick an item on the right, then click the map to deploy.",
+ route3Notice:"The Center Road has appeared. {refund}Center Gate HP {hp}.",
+ route3Refund:"Towers on the new road were demolished, refunding {n} Provisions. ",
+ towersHead:"Towers",guardsHead:"Guards (on the road)",buildingsHead:"Buildings (on the road)",
+ stratHead:"Stratagems (this wave)",preparedHead:"Prepared Stratagems",fieldReport:"Field Report",replaceHead:"Replace With",
+ previewHead:"Wave {n} Preview",battleHead:"In Battle",speedHead:"Speed",
+ costSmall:"Provisions {cost}",gatehouseSmall:"Provisions {cost} · Durability {hp}",
+ retained:" (carried over)",cancelRefund:"Cancel (refund {n})",
+ upgradeBtn:"Upgrade to Lv.{n} ({cost})",cantMove:"Buildings can't move",
+ moveBtn:"Move (free)",cancelMove:"Cancel Move",
+ healBtn:"Heal",repairBtn:"Repair",fullSuffix:" (full {n})",fullDone:" (full)",
+ sellBtn:"Sell (refund {n})",payLabel:"Pay {n}",refundLabel:"Refund {n}",freeLabel:"No cost",
+ repairPlus:"Repair +{n} ({cost})",repairFullBtn:"Repair Full ({cost})",
+ repairAll:"Repair All",repairAllFull:" (all full)",repairAllCost:" ({cost} Provisions)",
+ startBattle:"To Battle",
+ battleInfo:"Slain {kills} · Leaked {leaks}\nOn field {alive} · Queued {queued}\nProvisions earned this wave {earned}",
+ skipResult:"Skip to Result",resolving:"Resolving…",advancing:"Advancing…",
+ backMenuSave:"Back to Menu (saves)",
+ skipTooLong:"The battle ran too long and stopped at the current progress. Please continue fighting normally.",
+ settleTitle:"Wave {n} Results",
+ settleBody:"Enemies slain  {kills}\nEnemies leaked  {leaks}\nProvisions gained  {total} (kills {earned} + income {income})\nCity Gates  {gates}",
+ route3Soon:"\nThe Center Road has appeared — from Wave 15, the Center Road and Center Gate join the battle.",
+ dismantling:"Dismantling",stunned:"Stun",gateGlyph:"G"}
+};
+function t(k,p){ let v=(STR[LANG]&&STR[LANG][k])||STR.zh[k]||k;
+  if(p)Object.keys(p).forEach(x=>{ v=v.split("{"+x+"}").join(p[x]); }); return v; }
+function nm(d){ return LANG==="en"&&d.nameEn?d.nameEn:d.name; }
+function dsc(d){ return LANG==="en"&&d.descEn?d.descEn:d.desc; }
+function glyph(d){ return LANG==="en"&&d.abbr?d.abbr:d.ch; }
+function langRowHtml(){
+  return "<span>"+t("language")+"</span>"
+    +"<button class='langBtn"+(LANG==="zh"?" sel":"")+"' data-lang='zh'>中文</button>"
+    +"<button class='langBtn"+(LANG==="en"?" sel":"")+"' data-lang='en'>EN</button>";
+}
+function bindLangRow(el){
+  if(!el)return;
+  el.innerHTML=langRowHtml();
+  el.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.lang)));
+}
+function applyStaticI18n(){
+  document.title=t("title");
+  document.documentElement.lang=LANG==="en"?"en":"zh-Hant";
+  document.body.classList.toggle("en",LANG==="en");
+  const set=(id,k)=>{ const el=document.getElementById(id); if(el)el.textContent=t(k); };
+  set("menuTitle","menuTitle"); set("menuSub","menuSub");
+  set("sealMenu","sealMenu"); set("sealQuit","sealQuit"); set("sealDefeat","sealDefeat");
+  set("continueBtn","continueGame"); set("newBtn","newGame"); set("quitBtn","quit");
+  set("quitSaved","savedProgress"); set("quitBackBtn","backMenu"); set("pauseMenuBtn","backMenu");
+  set("pauseTitle","paused"); set("pauseResumeBtn","resume");
+  set("settleBtn","nextWaveDeploy"); set("defeatTitle","gateFallen"); set("retryBtn","retryWave");
+  document.querySelectorAll(".pSpeed").forEach(b=>b.textContent=t("speedX",{n:b.dataset.speed}));
+  bindLangRow(document.getElementById("menuLang"));
+  bindLangRow(document.getElementById("pauseLang"));
+}
+function setLang(l){
+  if(l!=="zh"&&l!=="en")return;
+  LANG=l;
+  try{ localStorage.setItem(LANG_KEY,l); }catch(e){}
+  applyStaticI18n();
+  if(typeof renderSettle==="function"&&G&&G.phase==="settle")renderSettle();
+  const db=document.getElementById("defeatBody");
+  if(db&&db.textContent)db.textContent=t("gateBreached");
+  refreshSaveNote();
+  refreshPanel(); // 戰鬥中切換只重繪面板與地圖，不重置戰鬥
+  needsDraw=true;
+}
+let lastSaveOk=null,lastSaveTime=null;
+function refreshSaveNote(){
+  const el=document.getElementById("saveNote"); if(!el)return;
+  if(lastSaveOk===null){ el.textContent=""; return; }
+  el.textContent=lastSaveOk?t("savedAt",{time:lastSaveTime.toLocaleTimeString(LANG==="en"?"en-US":"zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}):t("saveFailed");
+}
+
 /* ============================================================
    數值設定（製作時調整的數值集中在此，之後改這裡即可）
    ============================================================ */
@@ -252,6 +449,35 @@ const ENEMIES = {
   boss:      {name:"頭目",     ch:"目", hp:1500, speed:0.32, atk:36, reward:35, gateDmg:5},
 };
 
+
+/* 英文名稱／說明／地圖縮寫（中文為定義處 name/desc/ch，顯示時依 LANG 選） */
+const EN_DEFS={
+  arrow:{nameEn:"Archer Tower",abbr:"Ar",descEn:"Fastest fire rate · consecutive hits on the same enemy stack +"+Math.round(CONFIG.arrowFocusBonus*100)+"% each (max "+CONFIG.arrowFocusMax+" stacks, resets on target switch) · best vs single tough targets"},
+  crossbow:{nameEn:"Crossbow Tower",abbr:"Xb",descEn:"Longest range · +"+Math.round((CONFIG.crossbowArmorBonus-1)*100)+"% damage vs Heavy Infantry / Siege Engines / Warlords · snipes armor and engines from afar"},
+  catapult:{nameEn:"Catapult",abbr:"Ct",descEn:"Area blast (radius grows with level; full damage at center, "+Math.round(CONFIG.catapultEdgeFactor*100)+"% at edge) · clears enemies bunched together"},
+  arrowTower:{nameEn:"Arrow Tower",abbr:"Aw",descEn:"Shoots "+CONFIG.arrowTowerTargetsBase+" enemies at once ("+(CONFIG.arrowTowerTargetsBase+1)+" at Lv.3, +1 every two levels after) · best vs spread-out targets"},
+  fireOil:{nameEn:"Fire Oil",abbr:"Fo",descEn:"Burns for "+CONFIG.fireBurnSec+"s: flat damage + "+(CONFIG.fireBurnPctBase*100)+"% of target max HP per second to start (rises with level), and splashes fire to nearby bunched enemies · melts tanks, Warlords and crowds"},
+  bedCross:{nameEn:"Bed Crossbow",abbr:"Bd",descEn:"Pierces a straight column (capped targets, damage falls off per enemy) · best vs enemies in a line"},
+  rollLog:{nameEn:"Rolling Log",abbr:"Rl",descEn:"Rolls back "+CONFIG.rollLogDistance+" tiles down the road through a line of enemies, knocking them back "+CONFIG.rollKnockback+" tile and stunning them (Warlords / Siege Engines aren't knocked back, stunned "+CONFIG.rollStunBossSec+"s) · buys time, interrupts demolishers"},
+  blade:{nameEn:"Shieldbearer",abbr:"Sh",descEn:"Tough · blocks enemies"},
+  spear:{nameEn:"Spearman",abbr:"Sp",descEn:"×2.5 damage vs Heavy Infantry"},
+  archer:{nameEn:"Archer",abbr:"Ac",descEn:"Shoots from the road at range · still blocks the road"},
+  gatehouse:{nameEn:"Gatehouse",abbr:"Gh",descEn:"Built on the road to block every enemy · doesn't attack (enemies must destroy it to advance)"},
+  fire:{nameEn:"Fire Attack",abbr:"Fi",descEn:"Area damage and burn for "+CONFIG.fireBurnSec+"s (waits until enough enemies bunch into range)"},
+  rock:{nameEn:"Falling Rocks",abbr:"Rk",descEn:"One heavy area strike (waits until enough enemies bunch into range)"},
+  drum:{nameEn:"War Drums",abbr:"Dr",descEn:"Allies within two rings gain +"+Math.round(CONFIG.drumAtkBonus*100)+"% attack for "+CONFIG.drumSec+"s (place on a tower or guard)"},
+  ambush:{nameEn:"Ambush",abbr:"Am",descEn:"Ambushes beside the road until the wave ends (place on empty ground beside the road)"},
+  water:{nameEn:"Flood",abbr:"Fl",descEn:"Slows enemies within one ring for "+CONFIG.waterSlowSec+"s (river tiles only)"},
+  infantry:{nameEn:"Infantry",abbr:"In"},
+  fast:{nameEn:"Runner",abbr:"Ru"},
+  heavy:{nameEn:"Heavy Infantry",abbr:"Hv"},
+  siege:{nameEn:"Siege Engine",abbr:"Sg"},
+  demolisher:{nameEn:"Demolisher",abbr:"Dm"},
+  boss:{nameEn:"Warlord",abbr:"Wl"},
+};
+[TOWERS,GUARDS,STRATAGEMS,ENEMIES].forEach(group=>Object.keys(group).forEach(k=>{ if(EN_DEFS[k])Object.assign(group[k],EN_DEFS[k]); }));
+Object.assign(GATEHOUSE,EN_DEFS.gatehouse);
+
 /* ---------- 地圖 ---------- */
 const COLS=16, ROWS=10, HEX=33;
 const ROUTES=[
@@ -279,6 +505,10 @@ const ROUTE_SLOW=ROUTES.map(rt=>rt.cells.map(cell=>{ const t=terrain(cell[0],cel
 const ROUTE_CELL={}; // "c,r" -> [{route,idx}]
 ROUTES.forEach((rt,ri)=>rt.cells.forEach((cell,idx)=>{ (ROUTE_CELL[key(cell[0],cell[1])]=ROUTE_CELL[key(cell[0],cell[1])]||[]).push({route:ri,idx:idx}); }));
 const GATE_CELL={}; ROUTES.forEach((rt,ri)=>{ const g=rt.cells[rt.cells.length-1]; GATE_CELL[key(g[0],g[1])]=ri; });
+const ROUTE_EN=[{nameEn:"North Road",gateNameEn:"North Gate"},{nameEn:"South Road",gateNameEn:"South Gate"},{nameEn:"Center Road",gateNameEn:"Center Gate"}];
+ROUTES.forEach((rt,i)=>Object.assign(rt,ROUTE_EN[i]));
+function routeName(i){ return LANG==="en"?ROUTES[i].nameEn:ROUTES[i].name; }
+function gateName(i){ return LANG==="en"?ROUTES[i].gateNameEn:ROUTES[i].gateName; }
 
 /* ---------- 狀態 ---------- */
 /* 存檔鍵固定不帶版本號，之後改版絕不換鍵；舊鍵只作遷移來源讀取。
@@ -366,8 +596,7 @@ function saveAll(note){
     if(existing&&(existing.current.wave>1||(existing.current.units||[]).length>0))return;
   }
   const ok=writeSavePayload({v:2, savedAt:Date.now(), current:G, snapshot:snapshot});
-  const el=document.getElementById("saveNote");
-  if(el)el.textContent=ok?("已存檔 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})):"存檔失敗（瀏覽器儲存不可用）";
+  lastSaveOk=ok; lastSaveTime=new Date(); refreshSaveNote();
 }
 /* 解析任一歷史格式：{current,snapshot}、{state}、或裸狀態物件；版本號一律忽略不丟棄。 */
 function parseSavePayload(raw,knownKey){
@@ -489,6 +718,7 @@ function normalizeState(st){
   st.paused=!!st.paused;
   st.route3Revealed=!!st.route3Revealed||st.wave>=15;
   if(typeof st.notice!=="string")st.notice="";
+  if(!st.noticeData||typeof st.noticeData!=="object")st.noticeData=null;
   st.units=(Array.isArray(st.units)?st.units:[]).filter(u=>{
     if(!u||typeof u!=="object"||!isNum(u.c)||!isNum(u.r))return false;
     if(u.c<0||u.c>=COLS||u.r<0||u.r>=ROWS)return false;
@@ -765,7 +995,7 @@ function fastForward(gameSeconds,isSkip){
     if(fx.length>120)fx.splice(0,fx.length-120); // 特效只為畫面，模擬中不累積
     if(G.phase!=="battle"){ finish(); return; } // 已結算或失守，畫面由 onWaveClear／onDefeat 顯示
     if(steps>=maxSteps){
-      if(isSkip&&steps>=MAX_STEPS)skipNotice="戰鬥過長，已停在目前進度，請繼續正常戰鬥。";
+      if(isSkip&&steps>=MAX_STEPS)skipNotice="skipTooLong";
       finish(); return;
     }
     if(performance.now()-lastRefresh>250){ lastRefresh=performance.now(); refreshPanel(); }
@@ -1291,18 +1521,28 @@ function updateBattle(dt){
   // 波次結束
   if(!B.queue.length&&!B.enemies.length)onWaveClear();
 }
+function renderSettle(){
+  if(!G)return;
+  const B=G.battle;
+  document.getElementById("settleTitle").textContent=t("settleTitle",{n:G.wave});
+  if(B){
+    const income=B.income||0;
+    const gatesText=ROUTES.slice(0,activeRoutes(G.wave)).map((rt,i)=>gateName(i)+" "+G.gates[i]+" / "+CONFIG.gateMaxHp).join(LANG==="en"?"   ":"　");
+    document.getElementById("settleBody").textContent=
+      t("settleBody",{kills:B.kills,leaks:B.leaks,total:B.earned+income,earned:B.earned,income:income,gates:gatesText})
+      +(G.wave===14?t("route3Soon"):"");
+  }else{
+    document.getElementById("settleBody").textContent=G.settleBody||"";
+  }
+  G.settleTitle=document.getElementById("settleTitle").textContent;
+  G.settleBody=document.getElementById("settleBody").textContent;
+}
 function onWaveClear(){
   const B=G.battle;
   const income=CONFIG.waveIncomeBase+G.wave*CONFIG.waveIncomePerWave;
   B.income=income; G.funds+=income;
   G.phase="settle";
-  const gatesText=ROUTES.slice(0,activeRoutes(G.wave)).map((rt,i)=>rt.gateName+" "+G.gates[i]+" / "+CONFIG.gateMaxHp).join("　");
-  let extra="";
-  if(G.wave===14)extra="\n中路出現了——第 15 波起，中路與中門加入戰局。";
-  G.settleTitle="第 "+G.wave+" 波結算";
-  G.settleBody="殺敵　"+B.kills+"\n漏掉的敵人　"+B.leaks+"\n獲得軍餉　"+(B.earned+income)+"（殺敵 "+B.earned+"＋固定收入 "+income+"）\n城門生命　"+gatesText+extra;
-  document.getElementById("settleTitle").textContent=G.settleTitle;
-  document.getElementById("settleBody").textContent=G.settleBody;
+  renderSettle();
   document.getElementById("settleOv").classList.remove("hidden");
   saveAll(); refreshPanel();
 }
@@ -1322,13 +1562,13 @@ function nextWaveDeploy(){
     let refund=0; onPath.forEach(u=>refund+=u.invested);
     G.units=G.units.filter(u=>!onPath.includes(u));
     G.funds+=refund;
-    G.notice="中路出現了。"+(refund>0?"原在中路路線上的塔已拆除，退回軍餉 "+refund+"。":"")+"中門生命 "+CONFIG.gateMaxHp+"。";
-  }else G.notice="";
+    G.notice=""; G.noticeData={refund:refund};
+  }else{ G.notice=""; G.noticeData=null; }
   takeSnapshot(); saveAll(); refreshPanel();
 }
 function onDefeat(){
   G.phase="defeat";
-  document.getElementById("defeatBody").textContent="城門被攻破。";
+  document.getElementById("defeatBody").textContent=t("gateBreached");
   document.getElementById("defeatOv").classList.remove("hidden");
   // 存檔回到本波佈陣開始（失守重來不使用戰鬥中存檔）
   if(snapshot){ const keepSpeed=G.speed; G=deepClone(snapshot); G.speed=keepSpeed; }
@@ -1376,15 +1616,17 @@ function draw(){
     ctx.fillStyle="#3a3125"; ctx.fillRect(sp.x-16,sp.y-20,2.5,26);
     ctx.fillStyle=ri===main?"#9c2b1e":"#57492e";
     ctx.beginPath(); ctx.moveTo(sp.x-13,sp.y-20); ctx.lineTo(sp.x+4,sp.y-14); ctx.lineTo(sp.x-13,sp.y-8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle=ri===main?"#9c2b1e":"#57492e"; ctx.font="bold 15px 'Songti TC',serif"; ctx.textAlign="center";
-    ctx.fillText(ROUTES[ri].name+(ri===main?"・主攻":""),sp.x+8,sp.y+30);
+    ctx.fillStyle=ri===main?"#9c2b1e":"#57492e"; ctx.font="bold "+(LANG==="en"?12.5:15)+"px 'Songti TC',Georgia,serif";
+    ctx.textAlign=LANG==="en"?"left":"center";
+    ctx.fillText(routeName(ri)+(ri===main?(LANG==="en"?" · ":"・")+t("mainAttack"):""),LANG==="en"?sp.x-16:sp.x+8,sp.y+30);
+    ctx.textAlign="center";
     // 城門
     const g=cells[cells.length-1], gp=cellCenter(g[0],g[1]);
     ctx.fillStyle="#4a4033"; ctx.fillRect(gp.x-19,gp.y-15,38,30);
     ctx.fillStyle="#2e4a5a"; ctx.beginPath(); ctx.moveTo(gp.x-23,gp.y-15); ctx.lineTo(gp.x,gp.y-29); ctx.lineTo(gp.x+23,gp.y-15); ctx.closePath(); ctx.fill();
-    ctx.fillStyle="#f3ead3"; ctx.font="bold 15px 'Songti TC',serif"; ctx.fillText("門",gp.x,gp.y+6);
-    if(G){ ctx.font="bold 13px 'Songti TC',serif"; ctx.fillStyle=G.gates[ri]<=8?"#9c2b1e":"#3a3125";
-      ctx.fillText(ROUTES[ri].gateName+" "+G.gates[ri],gp.x-6,gp.y+30); }
+    ctx.fillStyle="#f3ead3"; ctx.font="bold 15px 'Songti TC',Georgia,serif"; ctx.fillText(t("gateGlyph"),gp.x,gp.y+6);
+    if(G){ ctx.font="bold "+(LANG==="en"?12:13)+"px 'Songti TC',Georgia,serif"; ctx.fillStyle=G.gates[ri]<=8?"#9c2b1e":"#3a3125";
+      ctx.fillText(gateName(ri)+" "+G.gates[ri],gp.x-6,gp.y+30); }
   }
   if(!G)return;
   // 計策標記
@@ -1393,8 +1635,8 @@ function draw(){
     const p=cellCenter(st.c,st.r);
     ctx.fillStyle="rgba(253,249,236,.9)"; ctx.strokeStyle="#9c2b1e"; ctx.lineWidth=1.4;
     ctx.beginPath(); ctx.arc(p.x+17,p.y-17,10,0,Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle="#9c2b1e"; ctx.font="bold 12px 'Songti TC',serif"; ctx.textAlign="center";
-    ctx.fillText(STRATAGEMS[st.type].ch,p.x+17,p.y-13);
+    ctx.fillStyle="#9c2b1e"; ctx.font="bold "+(LANG==="en"?9.5:12)+"px 'Songti TC',Georgia,serif"; ctx.textAlign="center";
+    ctx.fillText(glyph(STRATAGEMS[st.type]),p.x+17,p.y-13);
   });
   // 擂鼓光環
   if(G.battle)G.battle.buffs.filter(b=>G.battle.time<b.until).forEach(b=>{
@@ -1418,8 +1660,8 @@ function draw(){
       ctx.fillStyle="#2e4a5a"; ctx.beginPath(); ctx.moveTo(p.x-15,p.y-10); ctx.lineTo(p.x,p.y-22); ctx.lineTo(p.x+15,p.y-10); ctx.closePath(); ctx.fill(); }
     else { ctx.beginPath(); ctx.arc(p.x,p.y-4,11,0,Math.PI*2); ctx.fill(); ctx.stroke();
       ctx.fillRect(p.x-10,p.y+5,20,9); }
-    ctx.fillStyle="#fdf6e3"; ctx.font="bold 14px 'Songti TC',serif"; ctx.textAlign="center";
-    const ch=unitDef(u).ch||"伏";
+    ctx.fillStyle="#fdf6e3"; ctx.font="bold "+(LANG==="en"?11:14)+"px 'Songti TC',Georgia,serif"; ctx.textAlign="center";
+    const ch=glyph(unitDef(u))||(LANG==="en"?"Am":"伏");
     ctx.fillText(ch,p.x,p.y+(isTower||isGate?5:1));
     if(u.level>1||isGate){ const lvTxt="Lv."+u.level; ctx.font="bold 11px serif";
       const lvW=ctx.measureText(lvTxt).width+8;
@@ -1437,7 +1679,7 @@ function draw(){
   if(G.battle)G.battle.enemies.filter(e=>e.demolishTarget).forEach(e=>{
     const tw=G.units.find(u=>u.id===e.demolishTarget); if(!tw)return;
     const p=cellCenter(tw.c,tw.r); bar(p.x-17,p.y-40,34,5,1-unitHpRatio(tw),"#9c2b1e");
-    ctx.fillStyle="#9c2b1e"; ctx.font="bold 11px 'Songti TC',serif"; ctx.textAlign="center"; ctx.fillText("拆塔中",p.x,p.y-44);
+    ctx.fillStyle="#9c2b1e"; ctx.font="bold "+(LANG==="en"?10:11)+"px 'Songti TC',Georgia,serif"; ctx.textAlign="center"; ctx.fillText(t("dismantling"),p.x,p.y-44);
   });
   // 敵人（散開擠壓、大小依種類；依 y 排序繪製，重疊時前後關係自然）
   if(G.battle)G.battle.enemies.map(e=>({e:e,p:enemyPos(e)})).sort((a,b)=>a.p.y-b.p.y).forEach(({e,p})=>{
@@ -1450,11 +1692,11 @@ function draw(){
     if(e.type==="siege"){ ctx.fillRect(p.x-rad,p.y-rad+2,rad*2,rad*2-4); ctx.strokeRect(p.x-rad,p.y-rad+2,rad*2,rad*2-4);
       ctx.beginPath(); ctx.arc(p.x-rad+5,p.y+rad,4.5,0,Math.PI*2); ctx.arc(p.x+rad-5,p.y+rad,4.5,0,Math.PI*2); ctx.fill(); }
     else { ctx.beginPath(); ctx.arc(p.x,p.y,rad,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
-    ctx.fillStyle="#fdf6e3"; ctx.font="bold "+(boss?15:12)+"px 'Songti TC',serif"; ctx.textAlign="center";
-    ctx.fillText(ENEMIES[e.type].ch,p.x,p.y+4.5);
+    ctx.fillStyle="#fdf6e3"; ctx.font="bold "+(LANG==="en"?(boss?12:9.5):(boss?15:12))+"px 'Songti TC',Georgia,serif"; ctx.textAlign="center";
+    ctx.fillText(glyph(ENEMIES[e.type]),p.x,p.y+4.5);
     if(G.battle.time<e.burnUntil){ ctx.fillStyle="rgba(194,84,30,.85)"; ctx.beginPath(); ctx.arc(p.x+rad-2,p.y-rad+2,4,0,Math.PI*2); ctx.fill(); }
     if(G.battle.time<e.slowUntil){ ctx.fillStyle="rgba(58,106,138,.9)"; ctx.beginPath(); ctx.arc(p.x-rad+2,p.y-rad+2,4,0,Math.PI*2); ctx.fill(); }
-    if(G.battle.time<(e.stunUntil||0)){ ctx.fillStyle="#8a6d2f"; ctx.font="bold 13px 'Songti TC',serif"; ctx.textAlign="center"; ctx.fillText("暈",p.x,p.y-rad-14); }
+    if(G.battle.time<(e.stunUntil||0)){ ctx.fillStyle="#8a6d2f"; ctx.font="bold "+(LANG==="en"?10:13)+"px 'Songti TC',Georgia,serif"; ctx.textAlign="center"; ctx.fillText(t("stunned"),p.x,p.y-rad-14); }
     // 血條只在受傷時顯示（頭目常駐），擠成一團時不互相遮到看不清；數字只給頭目／攻城器械
     if(e.hp<e.maxHp||boss){
       bar(p.x-rad,p.y-rad-7,rad*2,3.5,Math.max(0,e.hp/e.maxHp),"#9c2b1e");
@@ -1504,55 +1746,57 @@ function bar(x,y,w,h,ratio,color){
 const panel=document.getElementById("panel");
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 function refreshHeader(){
-  if(!G){ document.getElementById("waveStat").textContent="—"; document.getElementById("fundStat").textContent="軍餉 —"; document.getElementById("gateStat").innerHTML=""; return; }
-  const phaseName=G.phase==="deploy"?"佈陣":G.phase==="battle"?(G.paused?"暫停":"交戰"):"結算";
-  document.getElementById("waveStat").innerHTML="第 "+G.wave+" 波 <small>"+phaseName+"</small>";
-  document.getElementById("fundStat").textContent="軍餉 "+G.funds;
+  if(!G){ document.getElementById("waveStat").textContent="—"; document.getElementById("fundStat").textContent=t("provisions")+" —"; document.getElementById("gateStat").innerHTML=""; return; }
+  const phaseName=G.phase==="deploy"?t("phaseDeploy"):G.phase==="battle"?(G.paused?t("phasePaused"):t("phaseBattle")):t("phaseSettle");
+  document.getElementById("waveStat").innerHTML=t("wavePhase",{n:G.wave})+" <small>"+phaseName+"</small>";
+  document.getElementById("fundStat").textContent=t("provisions")+" "+G.funds;
   document.getElementById("gateStat").innerHTML=ROUTES.slice(0,activeRoutes(G.wave)).map((rt,i)=>
-    '<span class="gateChip">'+rt.gateName+' <b>'+G.gates[i]+'</b>/'+CONFIG.gateMaxHp+'</span>').join("");
+    '<span class="gateChip">'+gateName(i)+' <b>'+G.gates[i]+'</b>/'+CONFIG.gateMaxHp+'</span>').join("");
 }
 function previewText(){
   const comp=waveComposition(G.wave), main=mainRoute(G.wave);
   return comp.map((list,ri)=>{
-    const counts={}; list.forEach(t=>counts[t]=(counts[t]||0)+1);
-    const parts=Object.keys(counts).map(t=>ENEMIES[t].name+"×"+counts[t]).join("、");
-    return ROUTES[ri].name+(ri===main?"【主攻】":"")+"："+parts;
-  }).join("\n")+"\n敵軍成群壓上（主攻路群更大），擋住擠成團再用群傷清。";
+    const counts={}; list.forEach(ty=>counts[ty]=(counts[ty]||0)+1);
+    const parts=Object.keys(counts).map(ty=>nm(ENEMIES[ty])+"×"+counts[ty]).join(t("previewSep"));
+    return routeName(ri)+(ri===main?(LANG==="en"?" ":"")+t("previewMain"):"")+t("previewColon")+parts;
+  }).join("\n")+"\n"+t("previewNote");
 }
 function infoText(){
   if(buildMode){
     const {kind,type}=buildMode;
-    if(kind==="tower"){ const d=TOWERS[type]; return d.name+"　軍餉 "+d.cost+"（河流 +"+Math.round(CONFIG.riverTowerSurcharge*100)+"%）\n射程 "+d.range+" 格（山地 +"+CONFIG.mountainRangeBonus+"）・傷害 "+d.dmg+"・攻擊間隔 "+d.cd+" 秒\n"+d.desc+"\n點地圖空地放置，點按鈕取消。"; }
-    if(kind==="guard"){ const d=GUARDS[type]; return d.name+"　軍餉 "+d.cost+"\n生命 "+d.hp+"・傷害 "+d.dmg+"・射程 "+d.range+"\n"+d.desc+"\n點路線格駐守，點按鈕取消。"; }
-    if(kind==="gatehouse"){ const d=GATEHOUSE; return d.name+"　軍餉 "+d.cost+"\n耐久 "+d.hp+"・不攻擊\n"+d.desc+"\n點路線格建造（不能蓋城門格），點按鈕取消。"; }
-    const d=STRATAGEMS[type]; return d.name+"　軍餉 "+d.cost+"\n"+d.desc+"\n開戰後條件達成自動發動；同格可疊加。點按鈕取消。";
+    if(kind==="tower"){ const d=TOWERS[type]; return t("infoTower",{name:nm(d),cost:d.cost,surcharge:Math.round(CONFIG.riverTowerSurcharge*100),range:d.range,mtn:CONFIG.mountainRangeBonus,dmg:d.dmg,cd:d.cd,desc:dsc(d)}); }
+    if(kind==="guard"){ const d=GUARDS[type]; return t("infoGuard",{name:nm(d),cost:d.cost,hp:d.hp,dmg:d.dmg,range:d.range,desc:dsc(d)}); }
+    if(kind==="gatehouse"){ const d=GATEHOUSE; return t("infoGatehouse",{name:nm(d),cost:d.cost,hp:d.hp,desc:dsc(d)}); }
+    const d=STRATAGEMS[type]; return t("infoStrat",{name:nm(d),cost:d.cost,desc:dsc(d)});
   }
-  if(moveMode)return "移動中：點目標格（免費）。";
+  if(moveMode)return t("moving");
   const u=G.units.find(x=>x.id===selectedId);
   if(u){
     const d=unitDef(u), isArrowTower=u.kind==="tower"&&u.type==="arrowTower", isGate=u.kind==="gatehouse";
-    const next={...u,level:u.level+1}; // 下一級數值（攻擊、耐久／生命、射程、目標數）
-    let s=d.name+"（Lv."+u.level+"）";
-    if(isGate)s+="\n不攻擊・擋住路線（敵人須打掉它才能前進）";
+    const next={...u,level:u.level+1};
+    let s=nm(d)+"（Lv."+u.level+"）";
+    if(LANG==="en")s=nm(d)+" (Lv."+u.level+")";
+    if(isGate)s+=t("gateNoAttack");
     else{
-      s+="\n射程 "+unitRange(u)+" 格・攻擊力 "+fmtStat(unitDmg(u))+" → Lv."+next.level+" 攻擊力 "+fmtStat(d.dmg*statMulForLevel(next.level))+"・攻擊間隔 "+d.cd+" 秒";
-      if(unitRange(next)!==unitRange(u))s+="\nLv."+next.level+" 射程 "+unitRange(next)+" 格";
-      if(isArrowTower)s+="\n同時射擊 "+unitTargets(u)+" 名敵人 → Lv."+next.level+" "+unitTargets(next)+" 名";
-      else s+="\n"+d.desc;
-      if(u.type==="fireOil")s+="\n灼燒 "+fmtStat(d.burnDps*statMulForLevel(u.level))+"/秒＋生命上限 "+fmtStat(fireBurnPctForLevel(u.level)*100)+"%/秒 → Lv."+next.level+" "+fmtStat(d.burnDps*statMulForLevel(next.level))+"/秒＋"+fmtStat(fireBurnPctForLevel(next.level)*100)+"%/秒（"+CONFIG.fireBurnSec+" 秒，可刷新不可疊加）";
-      if(u.type==="bedCross")s+="\n穿透最多 "+bedPierceCapForLevel(u.level)+" 名 → Lv."+next.level+" "+bedPierceCapForLevel(next.level)+" 名，後方傷害逐個 ×"+CONFIG.bedPierceFalloff;
-      if(u.type==="catapult")s+="\n爆炸半徑 "+catapultSplashCellsForLevel(u.level)+" 格 → Lv."+next.level+" "+catapultSplashCellsForLevel(next.level)+" 格（中心全額、邊緣 "+Math.round(CONFIG.catapultEdgeFactor*100)+"%）";
+      s+=t("unitStats",{range:unitRange(u),dmg:fmtStat(unitDmg(u)),next:next.level,nextDmg:fmtStat(d.dmg*statMulForLevel(next.level)),cd:d.cd});
+      if(unitRange(next)!==unitRange(u))s+=t("unitRangeNext",{next:next.level,range:unitRange(next)});
+      if(isArrowTower)s+=t("arrowTargetsLine",{n:unitTargets(u),next:next.level,m:unitTargets(next)});
+      else s+="\n"+dsc(d);
+      if(u.type==="fireOil")s+=t("fireBurnLine",{dps:fmtStat(d.burnDps*statMulForLevel(u.level)),pct:fmtStat(fireBurnPctForLevel(u.level)*100),next:next.level,nextDps:fmtStat(d.burnDps*statMulForLevel(next.level)),nextPct:fmtStat(fireBurnPctForLevel(next.level)*100),sec:CONFIG.fireBurnSec});
+      if(u.type==="bedCross")s+=t("bedPierceLine",{n:bedPierceCapForLevel(u.level),next:next.level,m:bedPierceCapForLevel(next.level),falloff:CONFIG.bedPierceFalloff});
+      if(u.type==="catapult")s+=t("catapultLine",{r:catapultSplashCellsForLevel(u.level),next:next.level,nr:catapultSplashCellsForLevel(next.level),edge:Math.round(CONFIG.catapultEdgeFactor*100)});
     }
-    s+="\n"+(u.kind==="guard"?"生命 ":"耐久 ")+Math.ceil(u.hp===undefined?unitMaxHp(u):u.hp)+" / "+unitMaxHp(u)+" → Lv."+next.level+" 上限 "+unitMaxHp(next);
-    s+="\n升 Lv."+next.level+" 費用 "+upgradeCostFor(u)+" 軍餉（升級無上限）";
-    if(terrain(u.c,u.r)==="mountain"&&u.kind==="tower")s+="\n山地射程 +"+CONFIG.mountainRangeBonus;
-    if(terrain(u.c,u.r)==="river")s+="\n位於河流";
-    else if(terrain(u.c,u.r)==="mountain"&&isGate)s+="\n位於山地路段";
+    s+=t(u.kind==="guard"?"hpLineGuard":"hpLineDur",{hp:Math.ceil(u.hp===undefined?unitMaxHp(u):u.hp),max:unitMaxHp(u),next:next.level,nextMax:unitMaxHp(next)});
+    s+=t("upgradeLine",{next:next.level,cost:upgradeCostFor(u)});
+    if(terrain(u.c,u.r)==="mountain"&&u.kind==="tower")s+=t("mountainRange",{n:CONFIG.mountainRangeBonus});
+    if(terrain(u.c,u.r)==="river")s+=t("onRiver");
+    else if(terrain(u.c,u.r)==="mountain"&&isGate)s+=t("onMountainRoad");
     return s;
   }
-  if(selectedGate!==null)return ROUTES[selectedGate].gateName+"　生命 "+G.gates[selectedGate]+" / "+CONFIG.gateMaxHp+"\n修復每點軍餉 "+CONFIG.repairCostPerHp+"。";
+  if(selectedGate!==null)return t("gateInfo",{name:gateName(selectedGate),hp:G.gates[selectedGate],max:CONFIG.gateMaxHp,cost:CONFIG.repairCostPerHp});
+  if(G.noticeData)return t("route3Notice",{refund:G.noticeData.refund>0?t("route3Refund",{n:G.noticeData.refund}):"",hp:CONFIG.gateMaxHp});
   if(G.notice)return G.notice;
-  return "敵軍會成群擠壓前進、快兵會超車；用守軍／關隘擋住讓他們擠成一團，再以投石、火油、計策群傷清團（擋路者會被圍攻，記得修復）。\n點塔、守軍、關隘或城門查看；選右側項目後點地圖佈置。";
+  return t("defaultInfo");
 }
 function refreshPanel(){
   needsDraw=true;
@@ -1560,78 +1804,78 @@ function refreshPanel(){
   document.getElementById("topBar").style.display=screen==="game"?"flex":"none";
   panel.style.display=screen==="game"?"block":"none";
   if(screen!=="game"||!G){ panel.innerHTML=""; return; }
-  let h="";
+  let h="<div class='langRow'>"+langRowHtml()+"</div>";
   if(G.phase==="deploy"){
-    h+="<h3>塔</h3><div class='grid'>"+Object.keys(TOWERS).map(t=>{
-      const d=TOWERS[t], sel=buildMode&&buildMode.kind==="tower"&&buildMode.type===t;
-      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='tower:"+t+"' "+(G.funds<d.cost?"disabled":"")+">"+d.name+"<small>軍餉 "+d.cost+"</small></button>";
+    h+="<h3>"+t("towersHead")+"</h3><div class='grid'>"+Object.keys(TOWERS).map(ty=>{
+      const d=TOWERS[ty], sel=buildMode&&buildMode.kind==="tower"&&buildMode.type===ty;
+      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='tower:"+ty+"' "+(G.funds<d.cost?"disabled":"")+">"+nm(d)+"<small>"+t("costSmall",{cost:d.cost})+"</small></button>";
     }).join("")+"</div>";
-    h+="<h3>守軍（站路線）</h3><div class='grid'>"+Object.keys(GUARDS).map(t=>{
-      const d=GUARDS[t], sel=buildMode&&buildMode.kind==="guard"&&buildMode.type===t;
-      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='guard:"+t+"' "+(G.funds<d.cost?"disabled":"")+">"+d.name+"<small>軍餉 "+d.cost+"</small></button>";
+    h+="<h3>"+t("guardsHead")+"</h3><div class='grid'>"+Object.keys(GUARDS).map(ty=>{
+      const d=GUARDS[ty], sel=buildMode&&buildMode.kind==="guard"&&buildMode.type===ty;
+      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='guard:"+ty+"' "+(G.funds<d.cost?"disabled":"")+">"+nm(d)+"<small>"+t("costSmall",{cost:d.cost})+"</small></button>";
     }).join("")+"</div>";
-    h+="<h3>建築（站路線）</h3><div class='grid'>"
-      +"<button class='buildBtn"+(buildMode&&buildMode.kind==="gatehouse"?" sel":"")+"' data-build='gatehouse:gatehouse' "+(G.funds<GATEHOUSE.cost?"disabled":"")+">"+GATEHOUSE.name+"<small>軍餉 "+GATEHOUSE.cost+"・耐久 "+GATEHOUSE.hp+"</small></button>"
+    h+="<h3>"+t("buildingsHead")+"</h3><div class='grid'>"
+      +"<button class='buildBtn"+(buildMode&&buildMode.kind==="gatehouse"?" sel":"")+"' data-build='gatehouse:gatehouse' "+(G.funds<GATEHOUSE.cost?"disabled":"")+">"+nm(GATEHOUSE)+"<small>"+t("gatehouseSmall",{cost:GATEHOUSE.cost,hp:GATEHOUSE.hp})+"</small></button>"
       +"</div>";
-    h+="<h3>計策（本波）</h3><div class='grid'>"+Object.keys(STRATAGEMS).map(t=>{
-      const d=STRATAGEMS[t], sel=buildMode&&buildMode.kind==="stratagem"&&buildMode.type===t;
-      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='stratagem:"+t+"' "+(G.funds<d.cost?"disabled":"")+">"+d.name+"<small>軍餉 "+d.cost+"</small></button>";
+    h+="<h3>"+t("stratHead")+"</h3><div class='grid'>"+Object.keys(STRATAGEMS).map(ty=>{
+      const d=STRATAGEMS[ty], sel=buildMode&&buildMode.kind==="stratagem"&&buildMode.type===ty;
+      return "<button class='buildBtn"+(sel?" sel":"")+"' data-build='stratagem:"+ty+"' "+(G.funds<d.cost?"disabled":"")+">"+nm(d)+"<small>"+t("costSmall",{cost:d.cost})+"</small></button>";
     }).join("")+"</div>";
     if(G.stratagems.length){
-      h+="<h3>已準備計策</h3>"+G.stratagems.map(st=>{
+      h+="<h3>"+t("preparedHead")+"</h3>"+G.stratagems.map(st=>{
         const refund=st.retained?Math.floor(STRATAGEMS[st.type].cost/2):STRATAGEMS[st.type].cost;
         return "<div class='rowBtns' style='grid-template-columns:1fr auto;align-items:center;'>"
-          +"<span style='font-size:13.5px;'>"+STRATAGEMS[st.type].name+(st.retained?"（保留中）":"")+"</span>"
-          +"<button class='actBtn' data-cancel-strat='"+st.id+"'>取消（退 "+refund+"）</button></div>";
+          +"<span style='font-size:13.5px;'>"+nm(STRATAGEMS[st.type])+(st.retained?t("retained"):"")+"</span>"
+          +"<button class='actBtn' data-cancel-strat='"+st.id+"'>"+t("cancelRefund",{n:refund})+"</button></div>";
       }).join("");
     }
-    h+="<h3>軍情</h3><div id='infoBox'>"+esc(infoText())+"</div>";
+    h+="<h3>"+t("fieldReport")+"</h3><div id='infoBox'>"+esc(infoText())+"</div>";
     const u=G.units.find(x=>x.id===selectedId);
     if(u&&!buildMode){
-      const upCost=upgradeCostFor(u); // 升級無上限：按鈕永遠存在，軍餉不足變灰並顯示費用
+      const upCost=upgradeCostFor(u);
       const rc=repairCost(u), isGate=u.kind==="gatehouse";
       h+="<div class='rowBtns'>"
-        +"<button class='actBtn' id='upBtn' "+(G.funds<upCost?"disabled":"")+">升級 Lv."+(u.level+1)+"（"+upCost+"）</button>"
-        +(isGate?"<button class='actBtn' disabled>建築不可移動</button>"
-                :"<button class='actBtn' id='moveBtn'>"+(moveMode?"取消移動":"移動（免費）")+"</button>")
-        +"<button class='actBtn' id='repairBtn' "+(rc.missing<=0||G.funds<1?"disabled":"")+">"+(u.kind==="guard"?"治療":"修復耐久")+(rc.missing>0?"（滿 "+rc.full+"）":"（已滿）")+"</button>"
-        +"<button class='actBtn' id='sellBtn'>出售（退 "+sellValue(u)+"）</button>"
+        +"<button class='actBtn' id='upBtn' "+(G.funds<upCost?"disabled":"")+">"+t("upgradeBtn",{n:u.level+1,cost:upCost})+"</button>"
+        +(isGate?"<button class='actBtn' disabled>"+t("cantMove")+"</button>"
+                :"<button class='actBtn' id='moveBtn'>"+(moveMode?t("cancelMove"):t("moveBtn"))+"</button>")
+        +"<button class='actBtn' id='repairBtn' "+(rc.missing<=0||G.funds<1?"disabled":"")+">"+(u.kind==="guard"?t("healBtn"):t("repairBtn"))+(rc.missing>0?t("fullSuffix",{n:rc.full}):t("fullDone"))+"</button>"
+        +"<button class='actBtn' id='sellBtn'>"+t("sellBtn",{n:sellValue(u)})+"</button>"
         +"</div>";
-      if(!isGate){ // 替換維持暫行（變新種類一級）；關隘不替換
-        const others=Object.keys(u.kind==="tower"?TOWERS:GUARDS).filter(t=>t!==u.type);
-        h+="<h3>替換為</h3><div class='grid'>"+others.map(t=>{
-          const q=replaceQuote(u,t), d=u.kind==="tower"?TOWERS[t]:GUARDS[t];
-          const label=q.pay>0?"補 "+q.pay:q.refund>0?"退 "+q.refund:"免補";
-          return "<button class='buildBtn' data-replace='"+t+"' "+(G.funds<q.pay?"disabled":"")+">"+d.name+"<small>"+label+"</small></button>";
+      if(!isGate){
+        const others=Object.keys(u.kind==="tower"?TOWERS:GUARDS).filter(ty=>ty!==u.type);
+        h+="<h3>"+t("replaceHead")+"</h3><div class='grid'>"+others.map(ty=>{
+          const q=replaceQuote(u,ty), d=u.kind==="tower"?TOWERS[ty]:GUARDS[ty];
+          const label=q.pay>0?t("payLabel",{n:q.pay}):q.refund>0?t("refundLabel",{n:q.refund}):t("freeLabel");
+          return "<button class='buildBtn' data-replace='"+ty+"' "+(G.funds<q.pay?"disabled":"")+">"+nm(d)+"<small>"+label+"</small></button>";
         }).join("")+"</div>";
       }
     }
     if(selectedGate!==null&&!buildMode){
       const missing=CONFIG.gateMaxHp-G.gates[selectedGate];
       h+="<div class='rowBtns'>"
-        +"<button class='actBtn' id='rep1' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">修復 +1（"+CONFIG.repairCostPerHp+"）</button>"
-        +"<button class='actBtn' id='rep5' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">修復 +5（"+CONFIG.repairCostPerHp*5+"）</button>"
-        +"<button class='actBtn' id='repFull' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">修滿（"+missing*CONFIG.repairCostPerHp+"）</button>"
+        +"<button class='actBtn' id='rep1' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">"+t("repairPlus",{n:1,cost:CONFIG.repairCostPerHp})+"</button>"
+        +"<button class='actBtn' id='rep5' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">"+t("repairPlus",{n:5,cost:CONFIG.repairCostPerHp*5})+"</button>"
+        +"<button class='actBtn' id='repFull' "+(missing<=0||G.funds<CONFIG.repairCostPerHp?"disabled":"")+">"+t("repairFullBtn",{cost:missing*CONFIG.repairCostPerHp})+"</button>"
         +"</div>";
     }
-    h+="<h3>第 "+G.wave+" 波預告</h3><div id='preview'>"+esc(previewText())+"</div>";
+    h+="<h3>"+t("previewHead",{n:G.wave})+"</h3><div id='preview'>"+esc(previewText())+"</div>";
     const raq=repairAllQuote();
-    h+="<button id='repairAllBtn' "+(raq.missing<=0||G.funds<raq.cost?"disabled":"")+">一鍵修復全部"
-      +(raq.missing<=0?"（已全滿）":"（軍餉 "+raq.cost+"）")+"</button>";
-    h+="<button id='startBtn'>開戰</button>";
+    h+="<button id='repairAllBtn' "+(raq.missing<=0||G.funds<raq.cost?"disabled":"")+">"+t("repairAll")
+      +(raq.missing<=0?t("repairAllFull"):t("repairAllCost",{cost:raq.cost}))+"</button>";
+    h+="<button id='startBtn'>"+t("startBattle")+"</button>";
   }else if(G.phase==="battle"){
     const B=G.battle;
-    h+="<h3>交戰中</h3><div id='infoBox'>殺敵 "+B.kills+"　漏掉 "+B.leaks+"\n場上敵人 "+B.enemies.length+"　待出 "+B.queue.length+"\n本波已得軍餉 "+B.earned+(skipNotice?"\n"+esc(skipNotice):"")+"</div>";
-    h+="<h3>速度</h3><div class='speedRow'>"
-      +[1,2,3].map(s=>"<button data-speed='"+s+"' class='"+(G.speed===s?"sel":"")+"' "+(skipping?"disabled":"")+">"+s+" 倍</button>").join("")
-      +"<button id='pauseBtn' "+(skipping?"disabled":"")+">"+(G.paused?"繼續":"暫停")+"</button></div>";
-    // 直接看結果只在戰鬥面板（佈陣不放、暫停選單不放）；暫停中停用，暫停只能繼續／調速度／回主選單
-    h+="<button id='skipBtn' "+(skipping||G.paused?"disabled":"")+">"+(skipping?(ffIsSkip?"結算中…":"推進中…"):"直接看結果")+"</button>";
-    if(G.paused)h+="<div class='rowBtns'><button class='actBtn' id='battleMenuBtn'>回主選單（存檔）</button></div>";
+    h+="<h3>"+t("battleHead")+"</h3><div id='infoBox'>"+esc(t("battleInfo",{kills:B.kills,leaks:B.leaks,alive:B.enemies.length,queued:B.queue.length,earned:B.earned}))+(skipNotice?"\n"+esc(t(skipNotice)):"")+"</div>";
+    h+="<h3>"+t("speedHead")+"</h3><div class='speedRow'>"
+      +[1,2,3].map(sp=>"<button data-speed='"+sp+"' class='"+(G.speed===sp?"sel":"")+"' "+(skipping?"disabled":"")+">"+t("speedX",{n:sp})+"</button>").join("")
+      +"<button id='pauseBtn' "+(skipping?"disabled":"")+">"+(G.paused?t("resume"):t("pause"))+"</button></div>";
+    h+="<button id='skipBtn' "+(skipping||G.paused?"disabled":"")+">"+(skipping?(ffIsSkip?t("resolving"):t("advancing")):t("skipResult"))+"</button>";
+    if(G.paused)h+="<div class='rowBtns'><button class='actBtn' id='battleMenuBtn'>"+t("backMenuSave")+"</button></div>";
   }else{
-    h+="<h3>軍情</h3><div id='infoBox'>"+esc(infoText())+"</div>";
+    h+="<h3>"+t("fieldReport")+"</h3><div id='infoBox'>"+esc(infoText())+"</div>";
   }
   panel.innerHTML=h;
+  panel.querySelectorAll("[data-lang]").forEach(btn=>btn.addEventListener("click",()=>setLang(btn.dataset.lang)));
   panel.querySelectorAll("[data-build]").forEach(btn=>btn.addEventListener("click",()=>{
     const parts=btn.dataset.build.split(":");
     if(buildMode&&buildMode.kind===parts[0]&&buildMode.type===parts[1])buildMode=null;
@@ -1690,8 +1934,7 @@ function enterGame(){
   if(G.phase==="battle"){ G.paused=true; document.getElementById("pauseOv").classList.remove("hidden"); syncPauseSpeed(); }
   else document.getElementById("pauseOv").classList.add("hidden");
   if(G.phase==="settle"){
-    document.getElementById("settleTitle").textContent=G.settleTitle||("第 "+G.wave+" 波結算");
-    document.getElementById("settleBody").textContent=G.settleBody||"";
+    renderSettle();
     document.getElementById("settleOv").classList.remove("hidden");
   }
   if(G.phase==="defeat"){ G.phase="deploy"; G.battle=null; }
@@ -1762,6 +2005,7 @@ function loop(ts){
   const animating=!skipping&&((screen==="game"&&G&&G.phase==="battle"&&!G.paused)||fx.length>0||projectiles.length>0);
   if(animating||needsDraw){ draw(); needsDraw=animating; }
 }
+applyStaticI18n();
 showMenu();
 draw(); needsDraw=false;
 requestAnimationFrame(loop);
